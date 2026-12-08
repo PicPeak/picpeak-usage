@@ -68,6 +68,8 @@ async function setup(t) {
   });
   await local.schema.createTable("photos", (table) => {
     table.increments("id"); table.string("media_type"); table.string("filename");
+    // Soft delete (PicPeak issue 1950): current clients count live rows only.
+    table.timestamp("deleted_at").nullable();
   });
   await local.schema.createTable("mail_accounts", (table) => {
     table.increments("id");
@@ -422,18 +424,22 @@ test(
   "protocol files are byte-identical in both repositories",
   { skip: !UsageService },
   async () => {
-    for (const file of ["schema.cjs", "protocol.cjs", "features.v2.json", "features.v3.json", "features.v4.json", "features.v5.json", "features.v6.json"])
+    for (const file of ["schema.cjs", "protocol.cjs", "features.v2.json", "features.v3.json", "features.v4.json", "features.v5.json", "features.v6.json", "features.v7.json"])
       assert.equal(
         await fs.readFile(path.join(root, "backend/src/usage", file), "utf8"),
         await fs.readFile(path.join(__dirname, "../protocol", file), "utf8"),
       );
-    for (const file of ["usage-coverage.v2.json", "usage-coverage.v3.json", "usage-coverage.v4.json", "usage-coverage.v5.json", "usage-coverage.v6.json", "FEATURE_COVERAGE.md"])
+    for (const file of ["usage-coverage.v2.json", "usage-coverage.v3.json", "usage-coverage.v4.json", "usage-coverage.v5.json", "usage-coverage.v6.json", "usage-coverage.v7.json", "FEATURE_COVERAGE.md"])
       assert.equal(await fs.readFile(path.join(root, "docs", file), "utf8"),
         await fs.readFile(path.join(__dirname, "../docs", file), "utf8"));
     const client = JSON.parse(await fs.readFile(path.join(root, "frontend/src/i18n/locales/de.json"), "utf8")).productUsage;
     assert.deepEqual(require("../web/locales/catalog.de.json"), {
       features: client.catalog,
       inventory: client.inventory,
+      activity: client.activity,
+      website_blocks: client.websiteBlocks,
+      project_parts: client.projectParts,
+      recent_use: client.recentUse,
     });
   },
 );
@@ -545,9 +551,9 @@ for (const version of ['usage.v1', 'usage.v2']) test(`${version} to v3: lost rec
   assert.equal(report.features.face_recognition.used, true);
   assert.ok(!JSON.stringify(report).includes('PRIVATE'));
   assert.deepEqual((await c.lookup(identity)).packets.map(r => r.envelope.packet.schema_version), [version, 'usage.v3']);
-  assert.deepEqual((await c.summary()).inventory.photos, { total: 2, reported: 1 });
+  assert.deepEqual((await c.summary()).inventory.photos, { total: 2, reported: 1, positive: 1 });
   await restarted.disable();
-  assert.deepEqual((await c.summary()).inventory.photos, { total: 0, reported: 0 });
+  assert.deepEqual((await c.summary()).inventory.photos, { total: 0, reported: 0, positive: 0 });
 });
 
 test('v3 consent arriving after withdrawal cannot restore collection or counts', { skip: !UsageService }, async t => {
@@ -561,7 +567,7 @@ test('v3 consent arriving after withdrawal cannot restore collection or counts',
   await service.tick({ force: true });
   assert.equal((await service.status()).status, 'disabled');
   assert.equal((await local('product_usage_markers')).length, 0);
-  assert.deepEqual((await c.summary()).inventory.photos, { total: 0, reported: 0 });
+  assert.deepEqual((await c.summary()).inventory.photos, { total: 0, reported: 0, positive: 0 });
 });
 
 for (const version of ['usage.v1', 'usage.v2', 'usage.v3']) test(`${version} to v4: lost receipts preserve queued reports and require confirmed new consent`, { skip: !UsageService }, async t => {
@@ -673,9 +679,10 @@ for (const version of ['usage.v1', 'usage.v2', 'usage.v3', 'usage.v4']) test(`${
   assert.deepEqual(await local('product_usage_markers').pluck('feature'), ['email_template_delivery']);
   const preview = await again.preview();
   assert.equal(preview.features.cms, undefined);
-  assert.deepEqual(preview.features.cms_content_editing, { configured: true, used: false });
-  assert.deepEqual(preview.features.email_template_editing, { configured: true, used: false });
-  assert.deepEqual(preview.features.email_template_delivery, { configured: true, used: true });
+  assert.deepEqual(preview.features.cms_content_editing, { configured: true, used: false, used_30d: false });
+  assert.deepEqual(preview.features.email_template_editing, { configured: true, used: false, used_30d: false });
+  // Marked today under the current consent, so also used within 30 days.
+  assert.deepEqual(preview.features.email_template_delivery, { configured: true, used: true, used_30d: true });
   const raw = await c.lookup((await again.status()).installation_id);
   assert.deepEqual(raw.packets[0].envelope.packet, pending);
   await again.disable();

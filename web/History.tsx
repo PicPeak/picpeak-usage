@@ -2,12 +2,13 @@ import { useLocale } from "./Locale";
 import { useEffect, useId, useRef, useState } from "react";
 import { api, download, type Summary } from "./api";
 import { useRequestScope } from "./useRequestScope";
-import { featureText, historicalFeatures } from "./catalog";
+import { catalog, featureText, historicalFeatures, inventoryText, activityText } from "./catalog";
 import type { FeatureSelection } from "./FeatureAdoption";
 
 type Point = Pick<
   Summary,
-  "features" | "versions" | "layouts" | "schema_versions" | "inventory" | "versions_reported" | "layouts_reported"
+  "features" | "versions" | "layouts" | "schema_versions" | "inventory" | "activity" | "versions_reported" | "layouts_reported"
+  | "website_blocks" | "project_parts" | "website_blocks_reported" | "project_parts_reported"
 > & {
   date: string;
   from: string;
@@ -30,9 +31,14 @@ type Metric =
   | "photos"
   | "configured"
   | "used"
+  | "used_30d"
+  | "inventory"
+  | "activity"
   | "versions"
   | "layouts"
-  | "schema_versions";
+  | "schema_versions"
+  | "website_blocks"
+  | "project_parts";
 const today = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (days: number) =>
   new Date(Date.parse(`${today()}T00:00:00Z`) - (days - 1) * 86400000)
@@ -123,13 +129,19 @@ export function History({
     signal,
   ]);
 
-  const featureMetric = metric === "configured" || metric === "used";
+  const featureMetric = metric === "configured" || metric === "used" || metric === "used_30d";
   const distribution =
     metric === "versions" ||
     metric === "layouts" ||
-    metric === "schema_versions"
+    metric === "schema_versions" ||
+    metric === "website_blocks" ||
+    metric === "project_parts"
       ? metric
       : null;
+  // usage.v7 totals: any inventory or 30-day activity key.
+  const totalsBlock = metric === "inventory" || metric === "activity" ? metric : null;
+  const totalsKeys = totalsBlock ? Object.keys(catalog[totalsBlock]) : [];
+  const totalsKey = totalsKeys.includes(category) ? category : totalsKeys[0] || "";
   const categories = distribution
     ? [
         ...new Set(
@@ -139,24 +151,30 @@ export function History({
       ].sort()
     : [];
   const chosen = categories.includes(category) ? category : categories[0] || "";
-  const inventoryMetric = metric === "galleries" || metric === "photos";
+  const inventoryMetric = metric === "galleries" || metric === "photos" || !!totalsBlock;
   const counted = metric === "reports" || metric === "reporters" || inventoryMetric;
   const usesPercent = !counted && percent;
   const label = featureMetric
     ? `${t[metric]} · ${featureText(feature, language).name}`
     : distribution
       ? `${t[metric]} · ${chosen}`
-      : t[metric];
+      : totalsBlock
+        ? `${t[metric]} · ${(totalsBlock === "inventory" ? inventoryText : activityText)(totalsKey, language).name}`
+        : t[metric];
   const values = (data?.points || []).map((point) => {
     let value: number | null, denominator: number;
     if (featureMetric) {
       const signal = point.features[feature];
       value = signal[metric];
-      denominator = metric === "used" ? signal.used_reported : signal.reported;
+      denominator = metric === "used" ? signal.used_reported : metric === "used_30d" ? signal.recent_reported : signal.reported;
     } else if (distribution) {
       value = point[distribution][chosen] || 0;
       denominator = distribution === "schema_versions" ? point.reporters
         : point[`${distribution}_reported`] ?? point.reporters;
+    } else if (totalsBlock) {
+      const entry = point[totalsBlock]?.[totalsKey];
+      value = entry?.reported ? entry.total : 0;
+      denominator = entry?.reported || 0;
     } else if (inventoryMetric) {
       value = point.inventory?.[metric]?.reported ? point.inventory[metric].total : 0;
       denominator = point.inventory?.[metric]?.reported || 0;
@@ -307,9 +325,14 @@ export function History({
                 "photos",
                 "configured",
                 "used",
+                "used_30d",
+                "inventory",
+                "activity",
                 "versions",
                 "layouts",
                 "schema_versions",
+                "website_blocks",
+                "project_parts",
               ] as const
             ).map((key) => (
               <option key={key} value={key}>
@@ -328,6 +351,18 @@ export function History({
               {Object.keys(historicalFeatures).map((key) => (
                 <option key={key} value={key}>
                   {featureText(key, language).name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {totalsBlock && (
+          <label>
+            {t.value}
+            <select value={totalsKey} onChange={(e) => setCategory(e.target.value)}>
+              {totalsKeys.map((key) => (
+                <option key={key} value={key}>
+                  {(totalsBlock === "inventory" ? inventoryText : activityText)(key, language).name}
                 </option>
               ))}
             </select>

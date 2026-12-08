@@ -1,6 +1,7 @@
 import { useLocale } from "./Locale";
 import { useState } from "react";
-import { catalog, featureText, inventoryText } from "./catalog";
+import { catalog, featureText, inventoryText, activityText, blockText } from "./catalog";
+import catalogDe from "./locales/catalog.de.json";
 
 export function FeatureCatalog() {
   const { language: lang, t } = useLocale();
@@ -30,6 +31,24 @@ export function FeatureCatalog() {
         </p>;
       })}
     </section>
+    <section className="section">
+      <h3>{t.activityCatalogTitle}</h3>
+      <p>{t.activityCatalogIntro}</p>
+      {Object.keys(catalog.activity).map((key) => {
+        const text = activityText(key, lang);
+        return <p key={key}>
+          <strong>{text.name}</strong> · <code>activity.{key}</code>: {text.description}
+        </p>;
+      })}
+      {(["website_blocks", "project_parts"] as const).map((block) => {
+        const text = blockText(block, lang);
+        return <p key={block}>
+          <strong>{text.name}</strong> · <code>{block}</code>: {text.description}{" "}
+          <code>{catalog[block].values.join(", ")}</code>
+        </p>;
+      })}
+      <p><strong>{t.used30d}</strong> · <code>used_30d</code>: {lang === "de" ? catalogDe.recent_use : catalog.recent_use.en}</p>
+    </section>
     {entries.map(({ key, value, text }) => <details className="catalog-entry" key={key}>
       <summary>{text.name} <small><code>{key}</code> · {value.since}</small></summary>
       <p><strong>{t.catalogConfigured}:</strong> {text.configured}</p>
@@ -38,6 +57,6 @@ export function FeatureCatalog() {
         : t.catalogConfigurationOnly}</p>
     </details>)}
     {!entries.length && <p>{t.catalogEmpty}</p>}
-    <p><a className="textlink ink" href="/schema/features.v6.json">JSON: features.v6</a></p>
+    <p><a className="textlink ink" href="/schema/features.v7.json">JSON: features.v7</a></p>
   </section>;
 }

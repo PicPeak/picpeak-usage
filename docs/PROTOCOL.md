@@ -1,4 +1,4 @@
-# Versioned usage protocol (usage.v1 / usage.v2 / usage.v3 / usage.v4 / usage.v5 / usage.v6)
+# Versioned usage protocol (usage.v1 / usage.v2 / usage.v3 / usage.v4 / usage.v5 / usage.v6 / usage.v7)
 
 Implements the backend-signs/backend-sends decision in
 [#1110's transport follow-up](https://github.com/PicPeak/picpeak/issues/1110#issuecomment-5367220785).
@@ -7,16 +7,16 @@ Browser transport is not implemented. CORS is not authentication.
 ## Exact envelope
 
 `POST /api/envelopes` accepts at most 16 KiB of uncompressed JSON. The complete
-closed sender JSON Schemas are at `/schema/usage.v1.json`, `/schema/usage.v2.json`, `/schema/usage.v3.json`, `/schema/usage.v4.json`, `/schema/usage.v5.json`, and `/schema/usage.v6.json`.
-The current field catalog is at `/schema/features.v6.json`; the v2/v3 catalogs retain their original definitions. Unknown fields are rejected at
+closed sender JSON Schemas are at `/schema/usage.v1.json`, `/schema/usage.v2.json`, `/schema/usage.v3.json`, `/schema/usage.v4.json`, `/schema/usage.v5.json`, `/schema/usage.v6.json`, and `/schema/usage.v7.json`.
+The current field catalog is at `/schema/features.v7.json`; the v2/v3 catalogs retain their original definitions. Unknown fields are rejected at
 every level. No arbitrary attributes or free-form telemetry are supported.
 
 | Field                    | Meaning                                                       |
 | ------------------------ | ------------------------------------------------------------- |
-| `packet.schema_version`  | Literal `usage.v1`, `usage.v2`, `usage.v3`, `usage.v4`, `usage.v5` or `usage.v6`; never inferred from payload |
+| `packet.schema_version`  | Literal `usage.v1` … `usage.v7`; never inferred from payload |
 | `packet.installation_id` | SHA-256 of Ed25519 SPKI public-key DER, lowercase hex         |
 | `packet.packet_id`       | UUIDv4 identifying an immutable operation                     |
-| `packet.action`          | `register`, `report`, `delete`, `feedback`, `vote`, `session`; v2/v3/v4/v5/v6 also `consent` |
+| `packet.action`          | `register`, `report`, `delete`, `feedback`, `vote`, `session`; v2–v7 also `consent` |
 | `packet.sequence`        | 0 at registration; increments per accepted operation          |
 | `packet.payload`         | Action-specific closed schema, below                          |
 | `public_key`             | Ed25519 SPKI DER, unpadded base64url                          |
@@ -373,3 +373,44 @@ The v6 receiver schema is `/schema/ingress/usage.v6.json`. v1–v5 envelopes kee
 their exact allowlists and validation. Confirmed `usage-consent.v6` is required
 before a v6 report is accepted; pending packets finish unchanged and local
 markers reset only on the matching consent receipt. Deploy collector first.
+
+## usage.v7 adoption depth: 30-day use, totals and fixed lists
+
+v7 keeps every one of the 87 v6 questions word for word, so earlier answers stay
+comparable, and adds 32 keys (`since: "usage.v7"` in `/schema/features.v7.json`):
+CRM parts, the website builder, analytics providers, gallery controls, sales,
+admin passkeys and rsync backups.
+
+New report members, each installation-wide and never broken down:
+
+- `features.<key>.used_30d` for every key with a use signal: the use was last
+  observed within the 30 days before the report. PicPeak keeps only the day of
+  the last observation per key, locally.
+- `inventory` (current totals): `galleries`, `photos`, plus `videos`,
+  `customers` (active accounts), `projects`, `galleries_downloads_disabled`,
+  `galleries_download_limit`, `website_pages`, `website_menu_items`.
+- `activity` (totals over the 30 days before the report): `guest_downloads`
+  (single files, guests and portal customers; admin previews and API downloads
+  excluded), `guest_zip_downloads`, `portal_logins`, `portal_customers`
+  (distinct accounts), `projects_created`.
+- `website_blocks`: which block types from a fixed list are in the website
+  builder draft. `project_parts`: which record kinds from a fixed list are
+  linked to at least one project.
+- `gallery_layouts` gains `gallery-folio` under v7 only.
+
+Counts are exact integers in `0..1000000000`. No names, IDs, contents,
+addresses, recipients or per-action times are sent.
+
+Aggregation: inventory and activity totals are `{ total, reported, positive }`
+(`positive`: installations above zero). Feature totals gain `used_30d` and
+`recent_reported`; a v1–v6 report never answers the 30-day question, so it
+stays unknown, not "no". `website_blocks` and `project_parts` are counted like
+layouts with their own `*_reported`. Participant views apply the same k = 5
+suppression: a total or `used_30d` from fewer than five installations is
+`null`, and list values held by fewer than five installations are folded into
+`suppressed.website_blocks` / `suppressed.project_parts`.
+
+The v7 receiver schema is `/schema/ingress/usage.v7.json`. v1–v6 envelopes keep
+their exact allowlists. Confirmed `usage-consent.v7` is required before a v7
+report is accepted; earlier participants keep their scope until they consent.
+Deploy collector first.

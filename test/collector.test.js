@@ -1,3 +1,4 @@
+const currentTotals = require("./helpers/currentReport.cjs");
 const { latestProjections } = require("./helpers/snapshots.cjs");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
@@ -34,7 +35,7 @@ function report(now, features = {}) {
         { ...p.emptyFeatures()[key], ...features[key] },
       ]),
     ),
-    inventory: { galleries: 0, photos: 0 },
+    ...currentTotals(),
     gallery_layouts: ["grid"],
   };
 }

@@ -995,6 +995,11 @@ blockquote cite {
 .status-configured_unused { border-color: var(--accent); color: var(--accent); }
 .status-configured_only { border-color: var(--primary); color: var(--primary); }
 .status-never { border-style: dashed; }
+.status-dormant { border-color: var(--accent); border-style: dashed; color: var(--accent); }
+.adoption-signal + .adoption-signal { margin-top: 1rem; }
+.volumes th[scope="row"] { font-weight: 600; text-align: left; }
+.volumes th[scope="row"] details { margin-top: 0.25rem; padding: 0; border: 0; font-weight: 400; }
+.volumes td .bar { margin: 0.25rem 0; min-width: 6rem; }
 .adoption-side {
   display: grid;
   justify-items: end;
@@ -1102,6 +1107,7 @@ blockquote cite {
 .catalog-entry { border-top: 1px solid var(--line, #ddd); padding: 1rem 0; }
 .catalog-entry summary { cursor: pointer; font-weight: 600; }
 .catalog-entry summary small { display: block; font-weight: 400; overflow-wrap: anywhere; }
+#feature-catalog code { overflow-wrap: anywhere; }
 @media (max-width: 750px) {
   .panel {
     padding: 1.25rem 1.125rem;

@@ -73,9 +73,9 @@ for (const engine of ['sqlite', ...(process.env.TEST_DATABASE_URL ? ['pg'] : [])
     // Simulate a retained pre-v2 normalized record with no version metadata.
     await db('snapshots').where({ installation_id: legacy.installation_id }).update({ projection: JSON.stringify(old.packet.payload) });
     const summary = await c.summary();
-    assert.deepEqual(summary.features.video_uploads, { configured: 1, used: 1, reported: 1, used_reported: 1 });
-    assert.deepEqual(summary.features.gallery_guest_uploads, { configured: 1, used: 0, reported: 1, used_reported: 0 });
-    assert.deepEqual(summary.features.crm, { configured: 0, used: 0, reported: 2, used_reported: 2 });
+    assert.deepEqual(summary.features.video_uploads, { configured: 1, used: 1, reported: 1, used_reported: 1, used_30d: 0, recent_reported: 0 });
+    assert.deepEqual(summary.features.gallery_guest_uploads, { configured: 1, used: 0, reported: 1, used_reported: 0, used_30d: 0, recent_reported: 0 });
+    assert.deepEqual(summary.features.crm, { configured: 0, used: 0, reported: 2, used_reported: 2, used_30d: 0, recent_reported: 0 });
     assert.deepEqual(summary.schema_versions, { 'usage.v1': 1, 'usage.v2': 1 });
     const data = await latestProjections(c.db);
     const oldProjection = data.records.find((r) => r.schema_version === 'usage.v1');

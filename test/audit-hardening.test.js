@@ -1,3 +1,4 @@
+const currentTotals = require("./helpers/currentReport.cjs");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
@@ -39,7 +40,7 @@ async function setup(t, engine, exportOptions = {}) {
   };
   const report = (date = "2026-09-08") => ({
     report_date: date, generated_at: `${date}T12:00:00.000Z`, picpeak_version: "3.46.10",
-    gallery_layouts: ["grid"], inventory: { galleries: 2, photos: 10 }, features: p.emptyFeatures(),
+    gallery_layouts: ["grid"], ...currentTotals({ galleries: 2, photos: 10 }), features: p.emptyFeatures(),
   });
   return { db, app, directory, register, report, envelope, send };
 }

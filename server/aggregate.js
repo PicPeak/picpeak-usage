@@ -1,5 +1,7 @@
 "use strict";
-const { ALL_FEATURES, ALL_FEATURE_KEYS, CATALOGS } = require("../protocol/schema.cjs");
+const {
+  ALL_FEATURES, ALL_FEATURE_KEYS, CATALOGS, ALL_INVENTORY_KEYS, ALL_ACTIVITY_KEYS,
+} = require("../protocol/schema.cjs");
 
 // A key whose `used` question was reworded in a later catalog measures a
 // different thing under each wording (usage.v6 webhooks: admin test/replay
@@ -14,7 +16,7 @@ const usedComparable = (key, schemaVersion) => {
 
 const emptyFeatureTotals = () =>
   Object.fromEntries(
-    ALL_FEATURE_KEYS.map((key) => [key, { configured: 0, used: 0, reported: 0, used_reported: 0 }]),
+    ALL_FEATURE_KEYS.map((key) => [key, { configured: 0, used: 0, reported: 0, used_reported: 0, used_30d: 0, recent_reported: 0 }]),
   );
 
 function addFeatures(totals, report, schemaVersion) {
@@ -29,36 +31,66 @@ function addFeatures(totals, report, schemaVersion) {
       totals[key].used += Number(signal.used);
       totals[key].used_reported++;
     }
+    // usage.v7+: use within the 30 days before the report.
+    if (typeof signal?.used_30d === "boolean" && usedComparable(key, schemaVersion)) {
+      totals[key].used_30d += Number(signal.used_30d);
+      totals[key].recent_reported++;
+    }
   }
 }
 
+// Installation totals (inventory, 30-day activity): the sum, how many
+// installations supplied the value, and how many reported more than zero.
+// Unknown is distinct from zero. Individual values never leave here.
+const emptyTotals = (keys) => Object.fromEntries(keys.map((key) => [key, { total: 0, reported: 0, positive: 0 }]));
+function addTotals(totals, values) {
+  for (const key of Object.keys(totals)) {
+    const value = values?.[key];
+    if (!Number.isSafeInteger(value) || value < 0) continue;
+    const total = totals[key].total + value;
+    if (!Number.isSafeInteger(total)) throw new Error("Total exceeds safe integer range");
+    totals[key].total = total;
+    totals[key].reported++;
+    if (value > 0) totals[key].positive++;
+  }
+}
+
+const DISTRIBUTIONS = ["versions", "layouts", "schema_versions", "website_blocks", "project_parts"];
+
 // One population's latest-report aggregate: what summary returns for all
-// reporters and again for the active window.
-const { emptyInventory, addInventory } = require("./inventory");
+// reporters and again for the active window, and what each history point is.
 const emptyAggregate = () => ({
   installations: 0,
-  inventory: emptyInventory(),
+  inventory: emptyTotals(ALL_INVENTORY_KEYS),
+  activity: emptyTotals(ALL_ACTIVITY_KEYS),
   features: emptyFeatureTotals(),
-  versions: {},
-  layouts: {},
-  schema_versions: {},
+  ...Object.fromEntries(DISTRIBUTIONS.map((name) => [name, {}])),
   versions_reported: 0,
   layouts_reported: 0,
+  website_blocks_reported: 0,
+  project_parts_reported: 0,
 });
 
 function addReport(aggregate, report) {
   const schemaVersion = report.schema_version || "usage.v1";
+  const count = (map, value) => { map[value] = (map[value] || 0) + 1; };
   aggregate.installations++;
-  addInventory(aggregate.inventory, report);
-  aggregate.schema_versions[schemaVersion] = (aggregate.schema_versions[schemaVersion] || 0) + 1;
+  addTotals(aggregate.inventory, report.inventory);
+  addTotals(aggregate.activity, report.activity);
+  count(aggregate.schema_versions, schemaVersion);
   if (typeof report.picpeak_version === "string") {
-    aggregate.versions[report.picpeak_version] = (aggregate.versions[report.picpeak_version] || 0) + 1;
+    count(aggregate.versions, report.picpeak_version);
     aggregate.versions_reported++;
   }
   addFeatures(aggregate.features, report, schemaVersion);
-  if (Array.isArray(report.gallery_layouts)) aggregate.layouts_reported++;
-  for (const layout of report.gallery_layouts || [])
-    aggregate.layouts[layout] = (aggregate.layouts[layout] || 0) + 1;
+  for (const [name, reported] of [["layouts", "layouts_reported"], ["website_blocks", "website_blocks_reported"], ["project_parts", "project_parts_reported"]]) {
+    const field = name === "layouts" ? "gallery_layouts" : name;
+    if (!Array.isArray(report[field])) continue;
+    aggregate[reported]++;
+    for (const value of report[field]) count(aggregate[name], value);
+  }
 }
 
-module.exports = { usedComparable, emptyFeatureTotals, addFeatures, emptyAggregate, addReport };
+module.exports = {
+  usedComparable, emptyFeatureTotals, addFeatures, emptyAggregate, addReport, DISTRIBUTIONS,
+};

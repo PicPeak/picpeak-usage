@@ -6,7 +6,7 @@
 // singled out. The maintainer area is not filtered.
 const MIN_GROUP_SIZE = 5;
 
-const DISTRIBUTIONS = ["versions", "layouts", "schema_versions"];
+const { DISTRIBUTIONS } = require("./aggregate");
 
 function suppressAggregate(aggregate, k = MIN_GROUP_SIZE) {
   const features = Object.fromEntries(
@@ -16,15 +16,18 @@ function suppressAggregate(aggregate, k = MIN_GROUP_SIZE) {
         ...value,
         configured: value.reported >= k ? value.configured : null,
         used: value.used_reported >= k ? value.used : null,
+        used_30d: value.recent_reported >= k ? value.used_30d : null,
       },
     ]),
   );
-  const inventory = Object.fromEntries(
-    Object.entries(aggregate.inventory).map(([key, value]) => [
+  const totals = (block) => Object.fromEntries(
+    Object.entries(block || {}).map(([key, value]) => [
       key,
-      { ...value, total: value.reported >= k ? value.total : null },
+      value.reported >= k ? value : { ...value, total: null, positive: null },
     ]),
   );
+  const inventory = totals(aggregate.inventory);
+  const activity = totals(aggregate.activity);
   const suppressed = {};
   const distributions = {};
   for (const name of DISTRIBUTIONS) {
@@ -35,7 +38,7 @@ function suppressAggregate(aggregate, k = MIN_GROUP_SIZE) {
       else suppressed[name] += count;
     }
   }
-  const result = { ...aggregate, features, inventory, ...distributions, suppressed, min_group_size: k };
+  const result = { ...aggregate, features, inventory, activity, ...distributions, suppressed, min_group_size: k };
   if (aggregate.active) result.active = suppressAggregate(aggregate.active, k);
   return result;
 }

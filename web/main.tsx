@@ -6,7 +6,8 @@ import { useRequestScope } from "./useRequestScope";
 import { FeatureCatalog } from "./FeatureCatalog";
 import { FeatureAdoption, type FeatureSelection } from "./FeatureAdoption";
 import { History } from "./History";
-import { InventorySummary } from "./InventorySummary";
+import { InventorySummary, VolumeSummary } from "./InventorySummary";
+import { blockText } from "./catalog";
 import { MaintainerData } from "./MaintainerData";
 import { LanguageSelect, type Messages } from "./historyLocale";
 import { createRoot } from "react-dom/client";
@@ -296,6 +297,7 @@ function Overview({
       )}
       <FeatureAdoption data={data} onExplore={setSelection} token={credential} />
       <InventorySummary inventory={data.inventory} />
+      <VolumeSummary data={data.active ?? data} />
       <History token={credential} selection={selection} />
       <aside className="overview-extras">
         <section className="panel">
@@ -339,9 +341,31 @@ function Overview({
           )}
           <p className="caption">{t.layoutDisclosure}</p>
         </section>
+        {(["website_blocks", "project_parts"] as const).map(name => <EnumDistribution key={name} name={name} data={data} />)}
       </aside>
     </>
   );
+}
+
+// usage.v7 fixed enums: which kinds are in use, as installation counts.
+function EnumDistribution({ name, data }: { name: "website_blocks" | "project_parts"; data: Summary }) {
+  const { language, t } = useLocale();
+  const text = blockText(name, language);
+  const reported = data[`${name}_reported`] || 0;
+  const entries = Object.entries(data[name] || {}).sort(([a, x], [b, y]) => y - x || a.localeCompare(b));
+  return <section className="panel" aria-label={text.name}>
+    <p className="eyebrow">{t.usageV7}</p>
+    <h2>{text.name}</h2>
+    {!reported ? <p className="muted small">{t.volumesNotReported}</p> : <div className="pairs">
+      {entries.map(([value, count]) => <div className="pair" key={value}>
+        <span>{value}</span><strong>{count} / {reported}</strong>
+      </div>)}
+    </div>}
+    {!!data.suppressed?.[name] && (
+      <p className="caption">{t.suppressedGroups.replace("{count}", String(data.suppressed[name])).replace("{k}", String(data.min_group_size))}</p>
+    )}
+    <p className="caption">{text.description}</p>
+  </section>;
 }
 
 function Packets({
@@ -677,8 +701,8 @@ function Transparency() {
           <p>{t.signalMeaning}</p>
           <p>{t.schemaCompatibility}</p>
           <p>{t.layoutValues}</p>
-          <a className="btn" href="/schema/usage.v6.json" data-analytics-event="Read schema">
-            {t.schemaV6}
+          <a className="btn" href="/schema/usage.v7.json" data-analytics-event="Read schema">
+            {t.schemaCurrent}
           </a>{" "}
           <a className="btn" href="/schema/usage.v5.json" data-analytics-event="Read schema">
             {t.schemaV5}

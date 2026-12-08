@@ -5,6 +5,7 @@ const { createApp } = require("../../server/app");
 const p = require("../../protocol/protocol.cjs");
 const crypto = require("node:crypto");
 const signedEnvelope = require("../helpers/signedEnvelope.cjs");
+const currentTotals = require("../helpers/currentReport.cjs");
 const SECRET = "browser-security-fixture-only-123456789012345";
 const html = '<img src=x onerror="window.__injected=true">';
 
@@ -39,7 +40,7 @@ const test = base.extend<{ collector: any }>({
       picpeak_version: "1.2.3",
       report_date: iso.slice(0, 10),
       generated_at: iso,
-      inventory: { galleries: 0, photos: 0 },
+      ...currentTotals(),
       gallery_layouts: ["grid"],
       features: Object.fromEntries(
         p.FEATURE_KEYS.map((key: string) => [
@@ -335,9 +336,9 @@ async function unlock(page: Page, collector: any) {
 test('all v5 definitions are public in EN/DE and config-only use is never shown as zero adoption', async ({ page, collector }) => {
   await page.goto(`${collector.url}/transparency`);
   const catalog = page.locator('#feature-catalog');
-  await expect(catalog.locator('details')).toHaveCount(87);
+  await expect(catalog.locator('details')).toHaveCount(119);
   await page.getByLabel('Language / Sprache').selectOption('de');
-  await expect(catalog.getByRole('heading', { level: 2 })).toHaveText('Alle 87 Funktionssignale');
+  await expect(catalog.getByRole('heading', { level: 2 })).toHaveText('Alle 119 Funktionssignale');
   await expect(catalog).toContainText('Aktuelle Anzahl der Fotoeinträge ohne Videos');
   await expect(catalog).toContainText('Betreuer können');
   await catalog.getByRole('searchbox').fill('eingeschränkt');
@@ -362,9 +363,9 @@ test('all v5 definitions are public in EN/DE and config-only use is never shown 
   await expect(page.locator('.adoption-feature')).toHaveCount(1);
   await expect(page.locator('.adoption-feature')).toContainText('Actual use is not collected.');
   await expect(page.locator('.adoption-feature')).toContainText('0 yes · 1 no · 0 unknown');
-  await expect(page.getByRole('meter')).toHaveCount(1);
+  await expect(page.locator('.adoption-feature').getByRole('meter')).toHaveCount(1);
   await page.getByPlaceholder('Search features…').fill('OAuth');
-  await expect(page.getByRole('meter')).toHaveCount(2);
+  await expect(page.locator('.adoption-feature').getByRole('meter', { name: /Used since consent|configuration|Enabled/i })).toHaveCount(2);
 });
 test('partial legacy reports do not dilute percentages or turn missing totals into zero', async ({ page, collector }) => {
   const id = p.generateIdentity();
@@ -423,7 +424,7 @@ test('old allowed-downloads and v4 restrictions stay separately selectable with 
   await chart.locator(".history-options > summary").click();
   await chart.getByRole('combobox', { name: 'Metric', exact: true }).selectOption('configured');
   const feature = chart.getByRole('combobox', { name: 'Capability', exact: true });
-  await expect(feature.locator('option')).toHaveCount(94);
+  await expect(feature.locator('option')).toHaveCount(126);
   await chart.getByRole('combobox', { name: 'Display', exact: true }).selectOption('percent');
   await chart.getByText('Show values as a table', { exact: true }).click();
   await feature.selectOption('gallery_downloads');
@@ -435,7 +436,7 @@ test('old allowed-downloads and v4 restrictions stay separately selectable with 
   await expect(chart).toContainText('Galerie-Downloads eingeschränkt');
   await expect(chart.getByRole('heading', { name: 'Verfügbarkeit / Konfiguration · Galerie-Downloads eingeschränkt', exact: true })).toBeVisible();
   const germanFeature = chart.getByRole('combobox', { name: 'Funktion', exact: true });
-  await expect(germanFeature.locator('option')).toHaveCount(94);
+  await expect(germanFeature.locator('option')).toHaveCount(126);
   await germanFeature.selectOption('gallery_downloads');
   await expect(chart.getByRole('heading', { name: 'Verfügbarkeit / Konfiguration · Galerie-Downloads erlaubt', exact: true })).toBeVisible();
   await expect(chart.locator('tbody tr').last()).toContainText('100% (1/1)');
@@ -716,9 +717,9 @@ async function seedHistory(collector: any) {
   ] as const) {
     const envelope = p.signPacket(p.makePacket(identity, "report", 1, {
       picpeak_version: ago > 1 ? "1.1.0" : "1.2.3", report_date: date(ago),
-      inventory: { galleries: 0, photos: 0 },
+      ...currentTotals(),
       generated_at: `${date(ago)}T12:00:00.000Z`, gallery_layouts: ["grid"],
-      features: { ...p.emptyFeatures(), crm: { configured: used, used } },
+      features: { ...p.emptyFeatures(), crm: { configured: used, used, used_30d: used } },
     }), identity);
     await collector.db("reports").insert({
       packet_id: envelope.packet.packet_id, installation_id: identity.installation_id,
@@ -903,18 +904,18 @@ for (const width of [1280, 390]) test(`feature overview at ${width}px: ranks ado
   await overview.getByRole('button', { name: 'Configured, not used', exact: false }).click();
   await expect(features).toHaveCount(0);
   await overview.getByRole('button', { name: 'Configuration only', exact: false }).click();
-  await expect(features).toHaveCount(23);
-  await expect(features.filter({ hasText: 'Actual use is not collected.' })).toHaveCount(23);
+  await expect(features).toHaveCount(41);
+  await expect(features.filter({ hasText: 'Actual use is not collected.' })).toHaveCount(41);
   await overview.getByRole('button', { name: 'All features', exact: false }).click();
   // The area layout shows every current feature under its catalog category.
   await overview.getByRole('button', { name: 'By area', exact: true }).click();
-  await expect(features).toHaveCount(87);
+  await expect(features).toHaveCount(119);
   const crmArea = overview.getByRole('region', { name: 'Clients and CRM', exact: true });
   await expect(crmArea.getByRole('article', { name: 'Client management', exact: true })).toHaveCount(1);
-  await expect(crmArea.getByRole('heading', { level: 3 }).first()).toContainText('of 14 in use or configured');
+  await expect(crmArea.getByRole('heading', { level: 3 }).first()).toContainText('of 25 in use or configured');
   await overview.getByRole('button', { name: 'Ranked', exact: true }).click();
-  await overview.getByRole('button', { name: 'Show all 87 features', exact: true }).click();
-  await expect(features).toHaveCount(87);
+  await overview.getByRole('button', { name: 'Show all 119 features', exact: true }).click();
+  await expect(features).toHaveCount(119);
   await overview.getByRole('button', { name: 'Show the top 8', exact: true }).click();
   await expect(features).toHaveCount(8);
   await overview.getByRole('searchbox').fill('gallery_downloads');
@@ -1001,10 +1002,10 @@ for (const width of [1280, 390]) test(`v5 at ${width}px distinguishes built-in a
   const edited = overview.getByRole('article', { name: 'Email template customization', exact: true });
   const sent = overview.getByRole('article', { name: 'Emails sent using templates', exact: true });
   await expect(edited).toContainText('Built in');
-  await expect(edited.getByRole('meter')).toHaveCount(1);
-  await expect(edited.getByRole('meter')).toHaveAttribute('aria-valuenow', '0');
+  await expect(edited.getByRole('meter', { name: 'Used since consent', exact: true })).toHaveCount(1);
+  await expect(edited.getByRole('meter', { name: 'Used since consent', exact: true })).toHaveAttribute('aria-valuenow', '0');
   await expect(edited).toContainText('0 yes · 2 no · 1 unknown');
-  await expect(sent.getByRole('meter')).toHaveAttribute('aria-valuenow', '50');
+  await expect(sent.getByRole('meter', { name: 'Used since consent', exact: true })).toHaveAttribute('aria-valuenow', '50');
   await expect(sent).toContainText('1 yes · 1 no · 1 unknown');
   await expect(overview.getByRole('article', { name: 'Email templates', exact: true })).toHaveCount(0);
   await overview.screenshot({ path: testInfo.outputPath(`v5-template-evidence-en-${width}.png`), animations: 'disabled' });
@@ -1030,7 +1031,7 @@ for (const width of [1280, 390]) {
     for (const [action, sequence, payload] of [
       ["register", 0, { consent_version: p.CURRENT_CONSENT_VERSION }],
       ["report", 1, { picpeak_version: "3.999.0-beta.7", report_date: now.toISOString().slice(0, 10), generated_at: now.toISOString(),
-        inventory: { galleries: 3, photos: 4321 }, gallery_layouts: ["masonry"],
+        ...currentTotals({ galleries: 3, photos: 4321 }), gallery_layouts: ["masonry"],
         features: { ...p.emptyFeatures(), crm: { configured: true, used: true } } }],
     ] as const) await app.locals.collector.receive(signedEnvelope(p.makePacket(identity, action, sequence, payload), identity, now));
     const server = app.listen(0, "127.0.0.1");
@@ -1098,4 +1099,44 @@ test('feature trend lines show the weekly share and the active window drops quie
   await overview.getByRole('button', { name: 'All reporters', exact: true }).click();
   await expect(crm).toContainText('2 yes · 2 no · 0 unknown');
   await overview.screenshot({ path: testInfo.outputPath('feature-trend-en-1280.png') });
+});
+
+for (const width of [1280, 390]) test(`usage.v7 at ${width}px: volumes, block lists and 30-day use`, async ({ page, collector }, testInfo) => {
+  const now = new Date();
+  const zip = [0, 3, 0, 40, 7];
+  for (let n = 0; n < 5; n++) {
+    const id = p.generateIdentity();
+    const totals = currentTotals({ videos: n * 10, customers: 20 + n, website_pages: n > 2 ? 4 : 0 },
+      { guest_zip_downloads: zip[n], guest_downloads: 100 + n, portal_logins: n > 1 ? 5 : 0 });
+    for (const [action, sequence, payload] of [
+      ['register', 0, { consent_version: p.CURRENT_CONSENT_VERSION }],
+      ['report', 1, { report_date: now.toISOString().slice(0, 10), generated_at: now.toISOString(), gallery_layouts: ['grid'], ...totals,
+        website_blocks: n < 4 ? ['hero', 'gallery'] : ['hero', 'customHtml'], project_parts: ['brief', 'hours'],
+        features: { ...p.emptyFeatures(), website_builder: { configured: true, used: true, used_30d: n > 1 },
+          crm_booking: { configured: true, used: n > 0, used_30d: false } } }],
+    ] as const) await collector.c.receive(signedEnvelope(p.makePacket(id, action, sequence, payload), id, now));
+  }
+  await page.setViewportSize({ width, height: 1000 });
+  await unlock(page, collector);
+  const overview = page.locator('.adoption-overview');
+  await overview.getByRole('searchbox').fill('website_builder');
+  const builder = overview.getByRole('article', { name: 'Website builder', exact: true });
+  await expect(builder.getByRole('meter', { name: 'Used in the last 30 days', exact: true })).toHaveAttribute('aria-valuenow', '50');
+  await expect(builder.locator('.status')).toHaveText('In use');
+  // Booked before, nobody in the last 30 days: no longer "in use".
+  await overview.getByRole('searchbox').fill('crm_booking');
+  await expect(overview.getByRole('article', { name: 'Booking requests', exact: true }).locator('.status')).toHaveText('Used before, not in 30 days');
+  const volumes = page.locator('.volumes');
+  const zipRow = volumes.getByRole('row', { name: /ZIP downloads, last 30 days/ });
+  // The fixture's own installation reports zeros, so six answer the totals.
+  await expect(zipRow).toContainText('50%');
+  await expect(zipRow).toContainText('3 / 6');
+  await expect(zipRow.getByRole('cell').last()).toHaveText('50');
+  const blocks = page.getByRole('region', { name: 'Website block types in use', exact: true });
+  await expect(blocks).toContainText('hero');
+  // This fixture runs with a group size of 1; folding below five is pinned
+  // with the production threshold in test/v7.test.js.
+  await expect(blocks).toContainText('customHtml1 / 6');
+  await page.screenshot({ path: testInfo.outputPath(`v7-participant-${width}.png`), fullPage: true, animations: 'disabled' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

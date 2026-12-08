@@ -1,3 +1,4 @@
+const currentTotals = require("./helpers/currentReport.cjs");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createDatabase, migrate } = require("../server/database");
@@ -30,10 +31,11 @@ test(
       features: Object.fromEntries(
         p.FEATURE_KEYS.map((k) => [
           k,
-          { configured: k === "crm", ...(p.observesUse(k) ? { used: k === "crm" } : {}) },
+          { configured: k === "crm", ...(p.observesUse(k) ? { used: k === "crm" } : {}),
+            ...(p.observesRecentUse(k) ? { used_30d: k === "crm" } : {}) },
         ]),
       ),
-      inventory: { galleries: 0, photos: 0 },
+      ...currentTotals(),
       gallery_layouts: ["grid"],
     };
     const packets = [
