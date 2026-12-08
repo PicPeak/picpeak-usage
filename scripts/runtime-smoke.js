@@ -115,7 +115,19 @@ async function main() {
       await fetch(`${base}/api/participant/summary`, { headers })
     ).json();
     assert.equal(summary.installations, 1);
+    // A group of one is suppressed for participants in the shipped image.
+    assert.equal(summary.min_group_size, 5);
     assert.deepEqual(summary.inventory, {
+      galleries: { total: null, reported: 1 },
+      photos: { total: null, reported: 1 },
+    });
+    // The maintainer sees the persisted totals after the restart.
+    const maintainer = await (
+      await fetch(`${base}/api/maintainer/summary`, {
+        headers: { Authorization: "Bearer synthetic-runtime-smoke-only-1234567890" },
+      })
+    ).json();
+    assert.deepEqual(maintainer.inventory, {
       galleries: { total: 3, reported: 1 },
       photos: { total: 12, reported: 1 },
     });
