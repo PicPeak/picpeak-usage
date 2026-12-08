@@ -30,7 +30,7 @@ jobs:
           repository: PicPeak/picpeak
           # usage.v7 client: PicPeak branch feat/usage-v7. Repin to its merge
           # commit once that PR lands.
-          ref: b7018741ce0be6e572ffd3f9648a797e108bb3d2
+          ref: f6d5a48d31c6670a104e3bf58fa8832dd253e331
           path: picpeak
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
