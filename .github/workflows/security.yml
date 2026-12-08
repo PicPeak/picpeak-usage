@@ -28,8 +28,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: PicPeak/picpeak
-          # usage.v6 client: the merge commit of PicPeak/picpeak#1743.
-          ref: 2aaa12fb5dfea0bedbc262a991aa9b4851102184
+          # usage.v7 client: PicPeak branch feat/usage-v7. Repin to its merge
+          # commit once that PR lands.
+          ref: b7018741ce0be6e572ffd3f9648a797e108bb3d2
           path: picpeak
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:

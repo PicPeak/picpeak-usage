@@ -1,5 +1,13 @@
 {
   "settings_tabs": {
+    "briefTemplates": {
+      "signals": [],
+      "reason": "Excluded: project brief field templates are studio content, not product usage."
+    },
+    "payments": {
+      "signals": [],
+      "reason": "Excluded: payment credentials, merchant identity and verification status are not product usage."
+    },
     "accounting": {
       "signals": [
         "accounting",
@@ -85,6 +93,10 @@
         "download_resolution_picker"
       ],
       "reason": "Configuration boolean only; no actual download/selection behavior or resolution values."
+    },
+    "editor": {
+      "signals": [],
+      "reason": "Excluded: the photo editor's studio settings (issue 2619), its keys, presets and filters are configuration and are not reported; no names, keys, LUTs or counts."
     },
     "email": {
       "signals": [
@@ -212,6 +224,20 @@
         "whatsapp"
       ],
       "reason": "Configured integration plus manual test only; no phone numbers, tokens or automatic delivery."
+    },
+    "albumProducts": {
+      "signals": [],
+      "reason": "Private product catalogue and images are excluded from usage telemetry."
+    },
+    "watermark": {
+      "signals": [
+        "gallery_watermarks"
+      ],
+      "reason": "Watermark logo upload/removal and default watermark behavior settings only; no image contents or applied-watermark usage data."
+    },
+    "printSales": {
+      "signals": [],
+      "reason": "Experimental print sales contain private buyer details, photographs, crops and financial records; neither order content nor customer actions are collected."
     }
   },
   "reviewed_picpeak_base": "a5ff9264 (3.124.1-beta.0)",
@@ -274,7 +300,12 @@
         "POST /mfa/setup",
         "POST /mfa/enable",
         "POST /mfa/disable",
-        "POST /mfa/recovery-codes"
+        "POST /mfa/recovery-codes",
+        "GET /passkeys",
+        "POST /passkeys/register/options",
+        "POST /passkeys/register/verify",
+        "PATCH /passkeys/:id",
+        "POST /passkeys/:id/delete"
       ]
     },
     "adminBackup.js": {
@@ -286,32 +317,19 @@
         "s3_storage",
         "s3_backups"
       ],
-      "reason": "Admin backup initiation, portable export/import and successful S3 roundtrip test. Local export never implies S3; names, schedules, sizes, contents and history excluded.",
+      "reason": "Admin backup initiation, portable export and successful S3 roundtrip test. Coordinated restore control is excluded separately; restore tests (results, schedules, checks) excluded; names, schedules, sizes, contents and history excluded.",
       "route_signatures": [
         "GET /config",
         "PUT /config",
         "GET /status",
+        "GET /verifications",
+        "POST /verifications",
         "POST /run",
         "GET /picpeak/export",
-        "POST /picpeak/import",
-        "GET /runs/:id",
         "DELETE /runs/:id",
-        "GET /files",
-        "DELETE /cleanup",
         "POST /test-connection",
-        "GET /manifest/:backupRunId",
-        "POST /manifest/validate",
-        "GET /manifest/:backupRunId/download",
-        "GET /manifests/:backupId",
-        "GET /manifests/:backupId/download",
-        "POST /manifests/validate",
-        "GET /s3/buckets",
-        "GET /s3/files",
-        "DELETE /s3/cleanup",
         "POST /s3/test-upload",
-        "GET /download/:backupId",
-        "GET /checksums",
-        "POST /estimate"
+        "GET /download/:backupId"
       ]
     },
     "adminBusinessProfile.js": {
@@ -320,6 +338,7 @@
       "reason": "Business identity/bank/tax-address configuration and VAT-code helper surface are not separate usage signals. Billing/accounting capabilities are covered without profiling the business.",
       "route_signatures": [
         "GET /",
+        "GET /region",
         "GET /history",
         "GET /logo-diagnostic",
         "POST /logo",
@@ -329,6 +348,33 @@
         "POST /bank-accounts",
         "PUT /bank-accounts/:id",
         "DELETE /bank-accounts/:id"
+      ]
+    },
+    "adminDelivery.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Two-stage delivery state and the Full gallery is ready action (issue 1562): no product-usage middleware, counters or report triggers; delivery dates and counts stay on the install.",
+      "route_signatures": [
+        "GET /events/:eventId/delivery",
+        "POST /events/:eventId/delivery/complete"
+      ]
+    },
+    "adminFolders.js": {
+      "decision": "partial",
+      "signals": [
+        "gallery_folders"
+      ],
+      "reason": "Gallery folder tree (issue 1786): only the existing gallery_folders capability marker when a folder is actually created. No folder names, paths, counts, requests or approvals.",
+      "route_signatures": [
+        "GET /events/:eventId/folders",
+        "POST /events/:eventId/folders",
+        "PATCH /events/:eventId/folders/:folderId",
+        "DELETE /events/:eventId/folders/:folderId",
+        "POST /events/:eventId/folders/resolve",
+        "POST /events/:eventId/folders/apply-external-structure",
+        "GET /events/:eventId/folder-requests",
+        "POST /events/:eventId/folder-requests/:requestId/approve",
+        "POST /events/:eventId/folder-requests/:requestId/reject"
       ]
     },
     "adminPdfThemes.js": {
@@ -342,6 +388,22 @@
         "POST /fonts/:id/archive",
         "PUT /:scope",
         "POST /:scope/preview"
+      ]
+    },
+    "adminBriefs.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Project brief templates and briefs: field labels, names, places, arrangements and notify actions are customer content, not product usage.",
+      "route_signatures": [
+        "GET /templates",
+        "PUT /templates/global",
+        "PUT /templates/occasion/:occasion",
+        "GET /projects/:id",
+        "PUT /projects/:id",
+        "POST /projects/:id/notify",
+        "GET /customers/:id",
+        "PUT /customers/:id",
+        "POST /customers/:id/notify"
       ]
     },
     "adminCalendar.js": {
@@ -368,6 +430,7 @@
         "POST /",
         "PUT /:id",
         "PUT /:id/hero",
+        "PUT /event/:eventId/:id/chapter",
         "DELETE /:id",
         "POST /reorder",
         "DELETE /reorder/:eventId",
@@ -406,6 +469,7 @@
         "POST /",
         "GET /:id",
         "GET /:id/documents",
+        "POST /import",
         "PUT /:id",
         "GET /:id/send-preview",
         "POST /:id/send",
@@ -440,7 +504,6 @@
       "route_signatures": [
         "GET /",
         "GET /enabled",
-        "GET /:slotNumber",
         "PUT /:slotNumber",
         "POST /:slotNumber/reset"
       ]
@@ -477,6 +540,12 @@
         "POST /:id/reactivate",
         "POST /:id/erase",
         "POST /:id/password-reset",
+        "GET /:id/contacts",
+        "POST /:id/contacts",
+        "PUT /:id/contacts/:contactId",
+        "DELETE /:id/contacts/:contactId",
+        "POST /:id/contacts/:contactId/send-invite",
+        "POST /:id/contacts/:contactId/password-reset",
         "PUT /:id/events",
         "GET /hour-entries/unbilled-summary",
         "GET /:id/hour-entries",
@@ -639,6 +708,7 @@
       "route_signatures": [
         "POST /",
         "GET /",
+        "GET /assignable-admins",
         "GET /:id",
         "POST /:id/send-gallery-email",
         "POST /:id/publish",
@@ -759,6 +829,17 @@
         "POST /:id/resend-email"
       ]
     },
+    "adminEvents/selection.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Excluded: the curated selection and its full link are per-gallery sharing settings. No folder names, tokens or photo counts.",
+      "route_signatures": [
+        "GET /:id/selection",
+        "PUT /:id/selection",
+        "POST /:id/selection/full-link",
+        "DELETE /:id/selection/full-link"
+      ]
+    },
     "adminEvents/slideshow.js": {
       "decision": "partial",
       "signals": [
@@ -769,6 +850,45 @@
         "POST /:id/slideshow/generate",
         "POST /:id/slideshow/disable",
         "PATCH /:id/slideshow"
+      ]
+    },
+    "adminEvents/embed.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Admin create/rotate/remove of the website embed link and its allowed websites; no usage signal, no origins or counts reported.",
+      "route_signatures": [
+        "POST /:id/embed/generate",
+        "POST /:id/embed/disable",
+        "PATCH /:id/embed"
+      ]
+    },
+    "adminEvents/accessCode.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Admin regenerate, set or removal of a gallery's event code for the /code entry page; no usage signal, no codes or counts reported.",
+      "route_signatures": [
+        "POST /:id/access-code/regenerate",
+        "PUT /:id/access-code",
+        "DELETE /:id/access-code"
+      ]
+    },
+    "adminEvents/translations.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Admin read and write of a gallery's hand-written texts in other languages (issue 2550); no usage signal, no texts, languages or counts reported.",
+      "route_signatures": [
+        "GET /:id/translations",
+        "PUT /:id/translations"
+      ]
+    },
+    "adminEvents/tags.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Excluded: automatic scene tagging is not reported as a capability. No flag value, per-gallery switch, queue progress, tag keys, scores or counts.",
+      "route_signatures": [
+        "GET /:id/tags",
+        "PATCH /:id/tags",
+        "POST /:id/tags/rescan"
       ]
     },
     "adminEventTypes.js": {
@@ -829,10 +949,14 @@
       "signals": [
         "share_mounts"
       ],
-      "reason": "Only admin import operation; status/list/browse are not use. Snapshot checks external-path presence, never reports a path.",
+      "reason": "Only admin import operation is use; status, browsing and source-owner assignment/revocation are excluded. Snapshot checks external-path presence, never reports a path or owner.",
       "route_signatures": [
         "GET /list",
-        "POST /events/:id/import-external"
+        "GET /sources",
+        "PUT /sources",
+        "DELETE /sources/:sourceId",
+        "POST /events/:id/import-external",
+        "GET /events/:id/status"
       ]
     },
     "adminFeatureFlags.js": {
@@ -884,11 +1008,12 @@
         "GET /events/:eventId/feedback-settings",
         "PUT /events/:eventId/feedback-settings",
         "GET /events/:eventId/feedback",
+        "GET /events/:eventId/selection-submissions",
+        "POST /events/:eventId/selection-submissions/:submissionId/reopen",
         "PUT /feedback/:feedbackId/:action",
         "DELETE /feedback/:feedbackId",
         "GET /events/:eventId/feedback-analytics",
         "GET /events/:eventId/feedback/export",
-        "GET /feedback/pending-moderation",
         "GET /word-filters",
         "POST /word-filters",
         "PUT /word-filters/:id",
@@ -926,7 +1051,6 @@
         "GET /dashboard",
         "GET /logs",
         "GET /events/:eventId/access-logs",
-        "POST /block-ip",
         "DELETE /logs/cleanup",
         "GET /export"
       ]
@@ -1028,7 +1152,57 @@
         "POST /repair-orientation",
         "GET /repair-orientation/status",
         "POST /repair-credits",
-        "GET /repair-credits/status"
+        "GET /repair-credits/status",
+        "POST /repair-thumb-hashes",
+        "GET /repair-thumb-hashes/status",
+        "POST /repair-content-hashes",
+        "POST /repair-content-hashes/pause",
+        "GET /repair-content-hashes/status",
+        "GET /refresh-renditions/status"
+      ]
+    },
+    "adminPhotoEditor.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Excluded: the photo editor (issue 2619) is not reported as its own capability; no edit settings, counts or photo identifiers.",
+      "route_signatures": [
+        "POST /:eventId/photos/edit/retry",
+        "POST /:eventId/photos/edit/batch",
+        "POST /:eventId/photos/edit/develop",
+        "GET /:eventId/photos/:photoId/edit",
+        "GET /:eventId/photos/:photoId/edit/base",
+        "GET /:eventId/photos/:photoId/edit/develop",
+        "PUT /:eventId/photos/:photoId/edit",
+        "POST /:eventId/photos/:photoId/edit/duplicate"
+      ]
+    },
+    "adminPhotoEditPresets.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Excluded: photo editor presets (issue 2619) are studio configuration, not reported; no preset names, settings or counts.",
+      "route_signatures": [
+        "GET /settings",
+        "PUT /settings",
+        "GET /",
+        "POST /",
+        "PUT /:id",
+        "DELETE /:id"
+      ]
+    },
+    "adminPhotoEditFilters.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Excluded: photo editor filters (issue 2619) are studio configuration, not reported; no filter names, LUTs or counts.",
+      "route_signatures": [
+        "GET /",
+        "GET /luts/:hash",
+        "POST /",
+        "POST /import",
+        "GET /:id/cube",
+        "GET /:id/usage",
+        "PUT /:id",
+        "PUT /:id/lut",
+        "DELETE /:id"
       ]
     },
     "adminPhotoExport.js": {
@@ -1039,10 +1213,8 @@
       ],
       "reason": "Admin export initiation only; export filters, selected files, sizes and contents excluded. v3 adds only: photo_xmp_export. Exact definitions are in features.v4.json; configuration-only signals never observe the public surface.",
       "route_signatures": [
-        "GET /:eventId/filtered",
         "GET /:eventId/filter-summary",
-        "POST /:eventId/export",
-        "GET /export-formats"
+        "POST /:eventId/export"
       ]
     },
     "adminPhotos.js": {
@@ -1066,17 +1238,29 @@
         "POST /photos/:photoId/retry",
         "DELETE /:eventId/photos/:photoId",
         "PUT /:eventId/photos/:photoId/mark",
+        "PUT /:eventId/photos/:photoId/highlight",
         "PATCH /:eventId/photos/:photoId",
         "POST /:eventId/photos/bulk-delete",
         "POST /:eventId/photos/bulk-update",
+        "GET /:eventId/photos/trash",
+        "GET /:eventId/photos/trash/:photoId/thumbnail",
+        "POST /:eventId/photos/trash/restore",
+        "POST /:eventId/photos/trash/purge",
+        "GET /:eventId/photos/duplicates",
+        "POST /:eventId/photos/duplicates/resolve",
+        "GET /:eventId/photos/moderation",
+        "POST /:eventId/photos/moderation",
         "GET /:eventId/photos/credits",
         "PUT /:eventId/photos/:photoId/credit",
+        "GET /:eventId/photos/:photoId/poster-candidates",
+        "PUT /:eventId/photos/:photoId/poster",
+        "POST /:eventId/photos/focal-points/redetect",
+        "PUT /:eventId/photos/:photoId/focal-point",
         "GET /:eventId/photos/:photoId/download",
         "GET /:eventId/photos",
         "GET /:eventId/photo/:photoId",
         "GET /:eventId/thumbnail/:photoId",
         "GET /:eventId/preview/:photoId",
-        "GET /:eventId/debug",
         "POST /:eventId/chunked-upload/init",
         "POST /:eventId/chunked-upload/:uploadId/chunk/:chunkIndex",
         "POST /:eventId/chunked-upload/:uploadId/complete",
@@ -1096,9 +1280,12 @@
         "POST /",
         "GET /:id",
         "PUT /:id",
+        "DELETE /:id",
         "POST /:id/events",
         "POST /:id/quotes",
         "POST /:id/contracts",
+        "POST /:id/invoices",
+        "DELETE /:id/invoices/:invoiceId",
         "GET /:id/overview",
         "GET /email/:emailId/preview",
         "POST /email/:emailId/resend",
@@ -1133,6 +1320,8 @@
         "POST /:id/convert-to-invoice",
         "POST /:id/convert-to-contract",
         "GET /:id/pdf",
+        "GET /:id/documents",
+        "GET /:id/documents/:documentId/pdf",
         "POST /preview",
         "GET /presets/line-items",
         "POST /presets/line-items",
@@ -1162,10 +1351,6 @@
         "GET /status",
         "POST /validate",
         "POST /start",
-        "GET /progress",
-        "GET /run/:id",
-        "GET /run/:id/report",
-        "GET /available-backups",
         "POST /list-backups",
         "GET /settings",
         "PUT /settings"
@@ -1209,6 +1394,9 @@
       "reason": "Only specified configuration presence/booleans and explicit branding/SEO/slideshow operations. Generic settings reads, security policies, passwords, storage data, SMTP/OIDC credentials, custom HTML/CSS/SEO values excluded. v3 adds only: s3_auto_import, download_original_filenames. Exact definitions are in features.v4.json; configuration-only signals never observe the public surface.",
       "route_signatures": [
         "GET /",
+        "GET /fonts",
+        "POST /fonts",
+        "DELETE /fonts/:family",
         "GET /:type",
         "GET /customer-surface",
         "PUT /customer-surface",
@@ -1221,12 +1409,14 @@
         "GET /sso",
         "PUT /sso",
         "POST /sso/test",
+        "GET /public-site",
         "GET /:type",
         "GET /password/complexity",
         "PUT /branding",
         "POST /logo",
         "DELETE /logo",
         "POST /branding/watermark-logo",
+        "DELETE /branding/watermark-logo",
         "PUT /theme",
         "PUT /general",
         "PUT /security",
@@ -1236,6 +1426,7 @@
         "POST /favicon",
         "PUT /security/rate-limit",
         "GET /public-site/default",
+        "POST /public-site/preview",
         "POST /public-site/reset"
       ]
     },
@@ -1263,8 +1454,10 @@
         "POST /updates/whatsnew/seen",
         "GET /updates/changelog",
         "GET /updates/instructions",
+        "GET /updates/self-update",
+        "POST /updates/self-update",
+        "DELETE /updates/self-update",
         "GET /status",
-        "GET /database",
         "GET /updates/notifications",
         "PUT /updates/notifications",
         "POST /updates/notifications/send",
@@ -1276,6 +1469,9 @@
       "signals": [],
       "reason": "Bootstrap, passwords/MFA/session/profile, per-person notifications, developer helpers and operational health/update/log polling are outside the prioritization purpose.",
       "route_signatures": [
+        "GET /status",
+        "POST /status/recheck",
+        "PUT /status/settings",
         "GET /backup-integrity",
         "GET /backup-coverage",
         "GET /failures",
@@ -1306,8 +1502,7 @@
         "GET /settings",
         "PUT /settings",
         "POST /regenerate",
-        "POST /regenerate-previews",
-        "GET /regenerate/status"
+        "POST /regenerate-previews"
       ]
     },
     "adminTransfers.js": {
@@ -1320,18 +1515,24 @@
       "route_signatures": [
         "GET /",
         "POST /",
+        "GET /upload-defaults",
         "GET /:id",
         "PATCH /:id",
         "DELETE /:id",
         "POST /:id/files",
         "DELETE /:id/files/:fileId",
         "POST /:id/upload-files",
+        "POST /:id/chunked-upload/init",
+        "POST /:id/chunked-upload/:uploadId/chunk/:chunkIndex",
+        "POST /:id/chunked-upload/:uploadId/complete",
+        "DELETE /:id/chunked-upload/:uploadId",
         "DELETE /:id/extra-files/:extraId",
         "GET /:id/extra-files/:extraId/download",
         "POST /:id/upload-code",
         "DELETE /:id/upload-code",
         "POST /:id/resend",
         "GET /:id/download",
+        "GET /:id/uploads/download",
         "GET /:id/uploads/:uploadId/download"
       ]
     },
@@ -1440,8 +1641,10 @@
     "analyticsTrackerProxy.js": {
       "decision": "excluded",
       "signals": [],
-      "reason": "Public/customer/gallery/visitor surface or existing optional third-party analytics proxy: no product-usage middleware, callbacks, counters or report triggers.",
-      "route_signatures": []
+      "reason": "Optional data-only visitor telemetry is separate from product-usage reporting: no product-usage middleware, callbacks, counters or report triggers.",
+      "route_signatures": [
+        "POST /events"
+      ]
     },
     "auth.js": {
       "decision": "partial",
@@ -1452,6 +1655,8 @@
       "route_signatures": [
         "POST /admin/login",
         "POST /admin/login/mfa",
+        "POST /admin/passkey/options",
+        "POST /admin/passkey/verify",
         "POST /logout",
         "POST /gallery/verify",
         "POST /gallery/:slug/client-login",
@@ -1487,8 +1692,12 @@
         "POST /contracts/:id/sign",
         "POST /contracts/:id/upload-signed-pdf",
         "GET /quotes/:id",
+        "GET /quotes/:id/product-images/:imageId",
+        "POST /quotes/:id/totals",
         "POST /quotes/:id/respond",
         "GET /dashboard",
+        "GET /activity",
+        "GET /agreements",
         "GET /events/:slug/overview",
         "GET /documents",
         "POST /documents",
@@ -1504,6 +1713,7 @@
       "reason": "Public/customer/gallery/visitor surface or existing optional third-party analytics proxy: no product-usage middleware, callbacks, counters or report triggers.",
       "route_signatures": [
         "POST /login",
+        "POST /switch-company",
         "POST /logout",
         "GET /session",
         "GET /invite/:token",
@@ -1518,6 +1728,15 @@
       "reason": "Public/customer/gallery/visitor surface or existing optional third-party analytics proxy: no product-usage middleware, callbacks, counters or report triggers.",
       "route_signatures": []
     },
+    "galleryClientAccess.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Gallery PIN authentication and session role changes are excluded: no product-usage middleware, callbacks, counters or report triggers; PINs, tokens and visitor activity are never reported.",
+      "route_signatures": [
+        "POST /:slug/client-elevate",
+        "POST /:slug/client-downgrade"
+      ]
+    },
     "galleryFeedback.js": {
       "decision": "excluded",
       "signals": [],
@@ -1526,8 +1745,16 @@
         "GET /:slug/feedback-settings",
         "GET /:slug/photos/:photoId/feedback",
         "POST /:slug/photos/:photoId/feedback",
+        "POST /:slug/feedback/bulk",
         "GET /:slug/feedback-summary",
-        "GET /:slug/my-feedback"
+        "GET /:slug/my-feedback",
+        "DELETE /:slug/my-feedback/likes",
+        "GET /:slug/selection",
+        "POST /:slug/selection/submit",
+        "GET /:slug/favorite-lists",
+        "POST /:slug/favorite-lists",
+        "PATCH /:slug/favorite-lists/:listId",
+        "DELETE /:slug/favorite-lists/:listId"
       ]
     },
     "galleryGuests.js": {
@@ -1538,6 +1765,7 @@
         "POST /:slug/guest",
         "GET /:slug/guest/me",
         "DELETE /:slug/guest/me",
+        "POST /:slug/guest/download-ticket",
         "POST /:slug/guest/recover",
         "POST /:slug/guest/verify",
         "POST /:slug/guest/redeem"
@@ -1572,6 +1800,20 @@
         "POST /:token/verification/confirm"
       ]
     },
+    "portableRestoreControl.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Coordinated maintenance admission and attempt-scoped progress are excluded: no product-usage middleware, background telemetry writers, capabilities, archive metadata or progress tokens are reported.",
+      "route_signatures": []
+    },
+    "portableRestoreShell.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Read-only bundled maintenance UI and assets never inspect business data or start product-usage middleware, callbacks, counters or report triggers.",
+      "route_signatures": [
+        "GET *"
+      ]
+    },
     "publicFonts.js": {
       "decision": "excluded",
       "signals": [],
@@ -1598,6 +1840,14 @@
         "POST /:token"
       ]
     },
+    "publicEventCode.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Public/customer/gallery/visitor surface or existing optional third-party analytics proxy: no product-usage middleware, callbacks, counters or report triggers.",
+      "route_signatures": [
+        "GET /:code"
+      ]
+    },
     "publicQuotes.js": {
       "decision": "excluded",
       "signals": [],
@@ -1605,6 +1855,8 @@
       "route_signatures": [
         "GET /:token",
         "GET /:token/totals",
+        "GET /:token/product-images/:imageId",
+        "POST /:token/totals",
         "POST /:token/respond"
       ]
     },
@@ -1613,6 +1865,8 @@
       "signals": [],
       "reason": "Public/customer/gallery/visitor surface or existing optional third-party analytics proxy: no product-usage middleware, callbacks, counters or report triggers.",
       "route_signatures": [
+        "GET /photo-sales-policy",
+        "GET /embed-frame-policy",
         "GET /"
       ]
     },
@@ -1632,7 +1886,11 @@
       "reason": "Public/customer/gallery/visitor surface or existing optional third-party analytics proxy: no product-usage middleware, callbacks, counters or report triggers.",
       "route_signatures": [
         "GET /:token",
-        "POST /:token"
+        "POST /:token",
+        "POST /:token/chunked-upload/init",
+        "POST /:token/chunked-upload/:uploadId/chunk/:chunkIndex",
+        "POST /:token/chunked-upload/:uploadId/complete",
+        "DELETE /:token/chunked-upload/:uploadId"
       ]
     },
     "publicWorkflowApprovals.js": {
@@ -1666,12 +1924,33 @@
         "GET /events",
         "GET /event-types",
         "GET /events/:id",
+        "GET /events/:id/categories",
         "POST /events/:id/photos",
         "GET /events/:id/share-link",
         "GET /events/:id/photos",
         "GET /events/:id/photos/download",
         "GET /events/:id/photos/:photoId/download",
-        "GET /events/:id/photos/:photoId/preview"
+        "GET /events/:id/photos/:photoId/preview",
+        "GET /events/:id/password",
+        "POST /events/:id/reset-password"
+      ]
+    },
+    "v1/transfers.js": {
+      "decision": "partial",
+      "signals": [
+        "api_integration"
+      ],
+      "reason": "Single bit after successful admin-owned scoped API authentication, as for v1/events.js. No transfer titles, recipients, file names or sizes; API requests do not trigger reports.",
+      "route_signatures": [
+        "GET /transfers",
+        "POST /transfers",
+        "GET /transfers/:id",
+        "POST /transfers/:id/files",
+        "POST /transfers/:id/chunked-upload/init",
+        "POST /transfers/:id/chunked-upload/:uploadId/chunk/:chunkIndex",
+        "POST /transfers/:id/chunked-upload/:uploadId/complete",
+        "DELETE /transfers/:id/chunked-upload/:uploadId",
+        "POST /transfers/:id/deliver"
       ]
     },
     "gallery/downloads.js": {
@@ -1684,6 +1963,7 @@
         "POST /:slug/download-selected",
         "POST /:slug/download-jobs",
         "GET /:slug/download-jobs/:token",
+        "POST /:slug/download-jobs/:token/notify",
         "GET /:slug/download-jobs/:token/file"
       ]
     },
@@ -1694,6 +1974,8 @@
       "route_signatures": [
         "POST /:slug/photo/:photoId/view",
         "GET /:slug/photo/:photoId",
+        "GET /:slug/hls/:photoId/master.m3u8",
+        "GET /:slug/hls/:photoId/:rung/:file",
         "GET /:slug/thumbnail/:photoId",
         "GET /:slug/hero/:photoId",
         "GET /:slug/preview/:photoId"
@@ -1715,7 +1997,9 @@
       "reason": "Public/customer/gallery/visitor surface or existing optional third-party analytics proxy: no product-usage middleware, callbacks, counters or report triggers.",
       "route_signatures": [
         "GET /:slug/photos",
+        "GET /:slug/photos/state",
         "GET /:slug/people",
+        "POST /:slug/face-search",
         "PATCH /:slug/photos/:photoId/visibility",
         "PATCH /:slug/photos/visibility/bulk"
       ]
@@ -1727,6 +2011,15 @@
       "route_signatures": [
         "GET /:slug/show/:token/session",
         "GET /:slug/show/:token/state"
+      ]
+    },
+    "gallery/embed.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Public website-embed surface read by visitors of third-party sites: no product-usage middleware, callbacks, counters or report triggers.",
+      "route_signatures": [
+        "GET /:slug/embed/:token",
+        "GET /:slug/embed/:token/photos"
       ]
     },
     "gallery/stats.js": {
@@ -1751,6 +2044,10 @@
       "reason": "Public/customer/gallery/visitor surface or existing optional third-party analytics proxy: no product-usage middleware, callbacks, counters or report triggers.",
       "route_signatures": [
         "POST /:eventId/upload",
+        "POST /:eventId/chunked-upload/init",
+        "POST /:eventId/chunked-upload/:uploadId/chunk/:chunkIndex",
+        "POST /:eventId/chunked-upload/:uploadId/complete",
+        "DELETE /:eventId/chunked-upload/:uploadId",
         "GET /:slug/uploads/status"
       ]
     },
@@ -1761,12 +2058,17 @@
         "crm_quotes",
         "document_templates"
       ],
-      "reason": "Admin quote catalogue and template operations only (packages, promotions, text blocks, templates, quote-from-template). No quote content, prices, customer data or text-block wording.",
+      "reason": "Admin quote catalogue and template operations only (packages, promotions, text blocks, pricing factors, templates, quote-from-template). No quote content, prices, factor values, customer data or text-block wording.",
       "route_signatures": [
         "GET /packages",
         "POST /packages",
         "PUT /packages/:id",
         "DELETE /packages/:id",
+        "GET /factors",
+        "POST /factors",
+        "POST /factors/price",
+        "PUT /factors/:id",
+        "DELETE /factors/:id",
         "GET /promotions",
         "POST /promotions",
         "PUT /promotions/:id",
@@ -1839,6 +2141,232 @@
         "POST /session/decline",
         "POST /session/upload-signed-pdf"
       ]
+    },
+    "adminAlbumProducts.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Product catalogue and client choices contain private images and client audit labels; no product content, selections or client activity are collected.",
+      "route_signatures": [
+        "GET /catalogue",
+        "GET /customers/:customerId/billing",
+        "POST /customers/:customerId/billing",
+        "PUT /catalogue",
+        "POST /images",
+        "GET /images/:imageId",
+        "GET /",
+        "GET /billing",
+        "POST /billing",
+        "POST /offers",
+        "GET /offers/:id/history",
+        "GET /offers/:id/shipments",
+        "POST /offers/:id/shipments",
+        "DELETE /offers/:id/shipments/:shipmentId",
+        "PUT /offers/:id"
+      ]
+    },
+    "gallery/albumProducts.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Product catalogue and client choices contain private images and client audit labels; no product content, selections or client activity are collected.",
+      "route_signatures": [
+        "GET /:slug/album-products",
+        "GET /:slug/album-products/images/:imageId",
+        "PUT /:slug/album-products/:id"
+      ]
+    },
+    "adminEvents/photoOrders.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Photo-sales admin order list, purchase-link lookup and access-email resend for one gallery; no product-usage middleware, callbacks, counters or report triggers.",
+      "route_signatures": [
+        "GET /:id/photo-orders",
+        "POST /:id/photo-orders/:orderId/access-link",
+        "POST /:id/photo-orders/:orderId/resend-email"
+      ]
+    },
+    "gallery/purchasedDownloads.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Photo-sales surface (Snipcart extension): public/customer checkout and webhook endpoints without product-usage middleware, callbacks, counters or report triggers.",
+      "route_signatures": [
+        "GET /purchased-downloads/:accessToken",
+        "GET /purchased-downloads/:accessToken/photos/:photoId"
+      ]
+    },
+    "gallery/snipcart.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Photo-sales surface (Snipcart extension): public/customer checkout and webhook endpoints without product-usage middleware, callbacks, counters or report triggers.",
+      "route_signatures": [
+        "GET /:slug/price-check"
+      ]
+    },
+    "gallery/snipcartWebhook.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Photo-sales surface (Snipcart extension): public/customer checkout and webhook endpoints without product-usage middleware, callbacks, counters or report triggers.",
+      "route_signatures": [
+        "POST /snipcart-webhook",
+        "POST /:slug/snipcart-webhook"
+      ]
+    },
+    "adminPrintSales.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Experimental print sales contain private buyer details, photographs, crops and financial records; neither order content nor customer actions are collected.",
+      "route_signatures": [
+        "GET /settings",
+        "PUT /settings",
+        "GET /events/:eventId",
+        "PUT /events/:eventId",
+        "GET /orders",
+        "GET /orders/:id",
+        "POST /orders/:id/actions",
+        "POST /orders/:id/files/:kind/downloads",
+        "GET /orders/:id/files/:kind/downloads/:downloadId",
+        "GET /orders/:id/files/:kind"
+      ]
+    },
+    "gallery/printSales.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Experimental print sales contain private buyer details, photographs, crops and financial records; neither order content nor customer actions are collected.",
+      "route_signatures": [
+        "GET /:slug/print-sales",
+        "GET /:slug/print-sales/orders",
+        "GET /:slug/print-sales/orders/:id",
+        "POST /:slug/print-sales/orders/:id/discard",
+        "POST /:slug/print-sales/quotes",
+        "POST /:slug/print-sales/orders/:id/accept"
+      ]
+    },
+    "adminGifts.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Excluded: customer gifts and gift stock are not reported as a capability; no customers, items, quantities, costs, dates or notes.",
+      "route_signatures": [
+        "GET /suggestions",
+        "GET /rules",
+        "PUT /rules",
+        "GET /items",
+        "POST /items",
+        "PATCH /items/:id",
+        "GET /items/:id/movements",
+        "POST /items/:id/stock",
+        "POST /items/:id/corrections",
+        "GET /customers/:id",
+        "PATCH /customers/:id",
+        "POST /customers/:id/gifts",
+        "POST /customers/:id/declines",
+        "POST /:id/undo"
+      ]
+    },
+    "gallery/stripeCheckout.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Public payment and gallery purchase surface: financial state and buyer activity are excluded from product usage.",
+      "route_signatures": [
+        "POST /:slug/checkout/promo-verification",
+        "POST /:slug/checkout/promo-verification/confirm",
+        "POST /:slug/checkout"
+      ]
+    },
+    "photoCheckout.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Public payment and gallery purchase surface: financial state and buyer activity are excluded from product usage.",
+      "route_signatures": [
+        "GET /:token",
+        "POST /:token/cancel"
+      ]
+    },
+    "adminPayments.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Installation payment credentials and provider probes are excluded from product usage.",
+      "route_signatures": ["GET /", "PUT /", "GET /orders", "POST /test"]
+    },
+    "stripeWebhook.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Public payment and gallery purchase surface: financial state and buyer activity are excluded from product usage.",
+      "route_signatures": [
+        "POST /"
+      ]
+    },
+    "adminBooking.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Client booking requests, deposits, gallery unlock, blocked times and booking settings (issue 2440): no product-usage middleware, counters or report triggers. Requests hold client names, contact details, appointment times, estimates and payments.",
+      "route_signatures": [
+        "GET /decisions-open",
+        "GET /requests",
+        "GET /requests/:id",
+        "POST /requests/:id/accept",
+        "POST /requests/:id/decline",
+        "POST /requests/:id/apply-deposit",
+        "POST /galleries/:eventId/unlock",
+        "GET /blocks",
+        "POST /blocks",
+        "DELETE /blocks/:id",
+        "GET /settings",
+        "PUT /settings"
+      ]
+    },
+    "publicBooking.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Public/customer/gallery/visitor surface or existing optional third-party analytics proxy: no product-usage middleware, callbacks, counters or report triggers.",
+      "route_signatures": [
+        "GET /",
+        "POST /estimate",
+        "GET /slots",
+        "POST /requests",
+        "GET /requests/status/:token"
+      ]
+    },
+    "adminWebsite.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Website builder admin (issue 2618) is not reported as its own capability: no page content, slugs, blocks, images, gallery opt-ins or publish counts.",
+      "route_signatures": [
+        "GET /visibility",
+        "PUT /visibility",
+        "GET /",
+        "PUT /draft",
+        "GET /contact-settings",
+        "PUT /contact-settings",
+        "GET /booking",
+        "GET /analytics",
+        "GET /notice",
+        "POST /notice/dismiss",
+        "POST /publish",
+        "POST /preview",
+        "POST /media/resolve",
+        "GET /galleries",
+        "PUT /galleries/:id",
+        "GET /galleries/:id/photos",
+        "GET /assets",
+        "POST /assets",
+        "DELETE /assets/:id",
+        "GET /packages"
+      ]
+    },
+    "publicWebsite.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Public website visitor surface (contact form): no product-usage middleware, counters, visitor data or submission counts.",
+      "route_signatures": [
+        "POST /contact"
+      ]
+    },
+    "publicWebsiteMedia.js": {
+      "decision": "excluded",
+      "signals": [],
+      "reason": "Public website image and video delivery: visitor traffic, no product-usage middleware, counters or report triggers.",
+      "route_signatures": [
+        "GET /:token/:size"
+      ]
     }
   },
   "feature_flags": {
@@ -1854,6 +2382,10 @@
         "analytics_dashboard"
       ],
       "reason": "Only effective configuration boolean; dependency rules apply, no flag values/history beyond this boolean."
+    },
+    "autoTagging": {
+      "signals": [],
+      "reason": "Excluded: automatic scene tagging is not reported as its own capability; no flag value, tag keys, scores or counts."
     },
     "bills": {
       "signals": [
@@ -1871,7 +2403,7 @@
     },
     "calendarBooking": {
       "signals": [],
-      "reason": "Excluded: disabled roadmap placeholder, not an implemented booking capability."
+      "reason": "Excluded: client booking requests (issue 2440) are not reported as a capability. No flag value, request counts, times or estimates."
     },
     "clients": {
       "signals": [
@@ -2004,6 +2536,34 @@
         "workflow_automation_enabled"
       ],
       "reason": "Only effective configuration boolean; dependency rules apply, no flag values/history beyond this boolean."
+    },
+    "albumProducts": {
+      "signals": [],
+      "reason": "Experimental product configuration is excluded from usage signals; no private product choices or audit labels are observed."
+    },
+    "printSales": {
+      "signals": [],
+      "reason": "Experimental print sales contain private buyer details, photographs, crops and financial records; neither order content nor customer actions are collected."
+    },
+    "customerGifts": {
+      "signals": [],
+      "reason": "Excluded: customer gifts are not reported as their own capability; no flag value, counts or amounts."
+    },
+    "backupRestoreTest": {
+      "signals": [],
+      "reason": "Excluded: backup restore tests are not reported as their own capability; no flag value, results, checks or schedules."
+    },
+    "embed": {
+      "signals": [],
+      "reason": "Excluded: the website embed is not reported as its own capability; no flag value, embedding websites or view counts."
+    },
+    "photoEditor": {
+      "signals": [],
+      "reason": "Excluded: the photo editor is not reported as its own capability; no flag value, edit settings or counts."
+    },
+    "websiteBuilder": {
+      "signals": [],
+      "reason": "Excluded: the website builder is not reported as its own capability; no flag value, pages, visitors or submissions."
     }
   },
   "excluded_runtime": [
