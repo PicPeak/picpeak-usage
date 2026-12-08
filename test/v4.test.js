@@ -50,7 +50,6 @@ test('v1/v2/v3 ingress schemas remain immutable; v4 has a separate closed catalo
     'usage.v3': 'ff45d1bef3da82f1eef7eb9b07ba231a1f077d914da4db0165bc063d945a79fb',
   })) assert.equal(crypto.createHash('sha256').update(JSON.stringify(p.ingressEnvelopeSchemas[v])).digest('hex'), hash);
   assert.equal(p.featureKeysFor("usage.v4").length, 86);
-  assert.equal(p.ALL_FEATURE_KEYS.length, 94);
   assert.ok(!p.FEATURE_KEYS.includes('gallery_downloads'));
   assert.ok(p.ALL_FEATURE_KEYS.includes('gallery_downloads'));
   assert.equal(p.CATALOG.features.gallery_downloads_restricted.since, 'usage.v4');
@@ -58,9 +57,9 @@ test('v1/v2/v3 ingress schemas remain immutable; v4 has a separate closed catalo
   const id = p.generateIdentity(), date = new Date('2026-09-06T12:00:00.000Z');
   const packet = p.makePacket(id, 'report', 1, {
     picpeak_version: '3.126.2-beta.0', generated_at: date.toISOString(), report_date: '2026-09-06',
-    gallery_layouts: p.LAYOUTS, features: p.emptyFeatures(),
+    gallery_layouts: p.LAYOUTS, features: p.emptyFeatures('usage.v4'),
     inventory: { galleries: p.MAX_INVENTORY_COUNT, photos: p.MAX_INVENTORY_COUNT },
-  });
+  }, 'usage.v4');
   const e = p.signPacket(packet, id, date);
   assert.ok(Buffer.byteLength(JSON.stringify(e)) < p.MAX_BYTES);
   assert.deepEqual(p.verifyEnvelope(e, date.getTime()), packet);
@@ -70,7 +69,7 @@ for (const engine of ['sqlite', ...(process.env.TEST_DATABASE_URL ? ['pg'] : [])
   test(`${engine}: v4 requires new consent and keeps old report retries valid without changing their payload`, async t => {
     const { app, c, clock, register, envelope, report, send } = await fixture(t, engine);
     assert.deepEqual((await request(app).get('/api/health').expect(200)).body.supported_schemas,
-      ['usage.v1', 'usage.v2', 'usage.v3', 'usage.v4', 'usage.v5', 'usage.v6']);
+      ['usage.v1', 'usage.v2', 'usage.v3', 'usage.v4', 'usage.v5', 'usage.v6', 'usage.v7']);
     assert.deepEqual((await request(app).get('/schema/features.v4.json').expect(200)).body, p.CATALOGS['usage.v4']);
     for (const version of ['usage.v1', 'usage.v2', 'usage.v3']) {
       const id = await register(version);
@@ -98,12 +97,13 @@ for (const engine of ['sqlite', ...(process.env.TEST_DATABASE_URL ? ['pg'] : [])
     await send(old, 'report', report({ gallery_downloads: { configured: true } }));
     await send(newer, 'report', { ...report({ gallery_downloads_restricted: { configured: true } }), inventory: { galleries: 0, photos: null } });
     await send(missing, 'report', report({ gallery_downloads_restricted: { configured: null } }));
-    const positive = { configured: 1, used: 0, reported: 1, used_reported: 0 };
-    const unknown = { configured: 0, used: 0, reported: 0, used_reported: 0 };
+    const positive = { configured: 1, used: 0, reported: 1, used_reported: 0, used_30d: 0, recent_reported: 0 };
+    const unknown = { configured: 0, used: 0, reported: 0, used_reported: 0, used_30d: 0, recent_reported: 0 };
     const summary = await c.summary();
     assert.deepEqual(summary.features.gallery_downloads, positive);
     assert.deepEqual(summary.features.gallery_downloads_restricted, positive);
-    assert.deepEqual(summary.inventory, { galleries: { total: 0, reported: 1 }, photos: { total: 0, reported: 0 } });
+    assert.deepEqual({ galleries: summary.inventory.galleries, photos: summary.inventory.photos },
+      { galleries: { total: 0, reported: 1, positive: 0 }, photos: { total: 0, reported: 0, positive: 0 } });
     const range = { from: '2026-09-06', to: '2026-09-06' };
     const all = await history(c, range, { credential: old.installation_id });
     assert.deepEqual(all.points[0].features, summary.features);

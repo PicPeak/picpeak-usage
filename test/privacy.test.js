@@ -45,20 +45,20 @@ test('participant aggregates show nothing from fewer than five installations; th
   assert.equal(summary.min_group_size, MIN_GROUP_SIZE);
   assert.equal(summary.installations, 4);
   // How many installations answered stays visible; what they answered does not.
-  assert.deepEqual(summary.features.crm, { configured: null, used: null, reported: 4, used_reported: 4 });
-  assert.deepEqual(summary.inventory.photos, { total: null, reported: 4 });
+  assert.deepEqual(summary.features.crm, { configured: null, used: null, reported: 4, used_reported: 4, used_30d: null, recent_reported: 0 });
+  assert.deepEqual(summary.inventory.photos, { total: null, reported: 4, positive: null });
   assert.deepEqual(summary.versions, {});
-  assert.deepEqual(summary.suppressed, { versions: 4, layouts: 4, schema_versions: 4 });
+  assert.deepEqual(summary.suppressed, { versions: 4, layouts: 4, schema_versions: 4, website_blocks: 0, project_parts: 0 });
 
   // A fifth installation, on a rare beta build, completes the group.
   ids.push(await install('3.201.0-beta.0', crm, { galleries: 1, photos: 2 }, ['grid', 'masonry']));
   summary = (await participant(ids[0], '/api/participant/summary')).body;
-  assert.deepEqual(summary.features.crm, { configured: 5, used: 5, reported: 5, used_reported: 5 });
-  assert.deepEqual(summary.inventory.photos, { total: 162, reported: 5 });
+  assert.deepEqual(summary.features.crm, { configured: 5, used: 5, reported: 5, used_reported: 5, used_30d: null, recent_reported: 0 });
+  assert.deepEqual(summary.inventory.photos, { total: 162, reported: 5, positive: 5 });
   // Groups below the threshold inside a distribution are folded, not shown.
   assert.deepEqual(summary.versions, {});
   assert.deepEqual(summary.layouts, { grid: 5 });
-  assert.deepEqual(summary.suppressed, { versions: 5, layouts: 1, schema_versions: 0 });
+  assert.deepEqual(summary.suppressed, { versions: 5, layouts: 1, schema_versions: 0, website_blocks: 0, project_parts: 0 });
   assert.ok(!JSON.stringify(summary).includes('3.201.0-beta.0'));
 
   const history = (await participant(ids[0], '/api/participant/history', { from: date, to: date })).body;
@@ -78,17 +78,17 @@ test('participant aggregates show nothing from fewer than five installations; th
 test('suppression keeps the aggregate shape and never mutates the maintainer copy', () => {
   const aggregate = {
     installations: 6,
-    features: { crm: { configured: 6, used: 2, reported: 6, used_reported: 3 } },
-    inventory: { galleries: { total: 9, reported: 4 } },
+    features: { crm: { configured: 6, used: 2, reported: 6, used_reported: 3, used_30d: 0, recent_reported: 0 } },
+    inventory: { galleries: { total: 9, reported: 4, positive: 3 } },
     versions: { a: 5, b: 1 }, layouts: {}, schema_versions: { 'usage.v6': 6 },
   };
   const copy = structuredClone(aggregate);
   const result = suppressAggregate(aggregate);
   assert.deepEqual(aggregate, copy);
-  assert.deepEqual(result.features.crm, { configured: 6, used: null, reported: 6, used_reported: 3 });
-  assert.deepEqual(result.inventory.galleries, { total: null, reported: 4 });
+  assert.deepEqual(result.features.crm, { configured: 6, used: null, reported: 6, used_reported: 3, used_30d: null, recent_reported: 0 });
+  assert.deepEqual(result.inventory.galleries, { total: null, reported: 4, positive: null });
   assert.deepEqual(result.versions, { a: 5 });
-  assert.deepEqual(result.suppressed, { versions: 1, layouts: 0, schema_versions: 0 });
+  assert.deepEqual(result.suppressed, { versions: 1, layouts: 0, schema_versions: 0, website_blocks: 0, project_parts: 0 });
 });
 
 test('a reworded used question is never summed across catalog versions', () => {

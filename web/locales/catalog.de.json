@@ -445,6 +445,148 @@
       "name": "E-Mails mit Vorlagen versendet",
       "configured": "Integrierte Funktion ist verfügbar; dies ist kein Nutzungsnachweis.",
       "used": "Seit Zustimmung wurde mindestens eine echte Vorlagen-E-Mail vom SMTP-Transport oder Mail-Webhook angenommen, auch bei Hintergrundversand. Vorschauen, Testmails und Nachrichten ohne Vorlage zählen nicht. Dies belegt weder Empfang noch Lesen. Vorlagenkennung, Empfänger, Inhalte, Nachrichtenkennung, Versandzeit und Anzahl werden nicht in Nutzungsmarkierungen gespeichert."
+    },
+    "customer_documents": {
+      "name": "Kundendokumente",
+      "configured": "Der Funktionsschalter documents ist effektiv aktiviert; nur ein Wahrheitswert.",
+      "used": "Ein Admin hat ein Kundendokument hochgeladen, ersetzt oder entfernt oder eine Dokumentanfrage erstellt. Keine Dateinamen, Inhalte, Kunden oder Anzahlen."
+    },
+    "crm_customer_groups": {
+      "name": "Kundengruppen",
+      "configured": "Mindestens eine aktive Kundengruppe existiert; keine Gruppennamen, Mitglieder oder Anzahlen.",
+      "used": "Ein Admin hat eine Kundengruppe angelegt, geändert oder zugewiesen. Keine Gruppennamen, Mitglieder oder Anzahlen."
+    },
+    "contract_templates": {
+      "name": "Vertragsvorlagen",
+      "configured": "Mindestens eine veröffentlichte Vertragsvorlage existiert; keine Titel oder Klauseln.",
+      "used": "Ein Admin hat eine Vertragsvorlage angelegt oder geändert. Keine Titel, Klauseln oder Anzahlen."
+    },
+    "contract_multi_signer": {
+      "name": "Verträge mit mehreren Unterzeichnenden",
+      "configured": "Mindestens ein Vertrag hat mehr als eine unterzeichnende Person; keine Namen, Adressen oder Anzahlen."
+    },
+    "contract_signing_reminders": {
+      "name": "Manuelle Unterschrifts-Erinnerungen",
+      "configured": "Überall verfügbar, wo Verträge aktiviert sind; misst keine Nutzung.",
+      "used": "Ein Admin hat einer unterzeichnenden Person manuell eine Erinnerung geschickt. Keine Person, kein Vertrag, keine Anzahl."
+    },
+    "crm_quote_catalog": {
+      "name": "Leistungskatalog und Angebotsvorlagen",
+      "configured": "Mindestens eine Katalogleistung oder Angebotsvorlage existiert; keine Namen, Preise oder Anzahlen.",
+      "used": "Ein Admin hat eine Katalogleistung oder Angebotsvorlage angelegt oder geändert. Keine Namen, Preise oder Anzahlen."
+    },
+    "crm_pricing_factors": {
+      "name": "Preisfaktoren",
+      "configured": "Mindestens ein Preisfaktor existiert; keine Namen, Werte oder Anzahlen."
+    },
+    "pdf_custom_fonts": {
+      "name": "Hochgeladene PDF-Schriften",
+      "configured": "Mindestens eine hochgeladene, nicht archivierte PDF-Schrift existiert; keine Schriftnamen oder Dateien."
+    },
+    "crm_booking": {
+      "name": "Buchungsanfragen",
+      "configured": "Der Funktionsschalter calendarBooking ist effektiv aktiviert; nur ein Wahrheitswert.",
+      "used": "Ein Admin hat eine Buchungsanfrage angenommen oder abgelehnt oder eine Anzahlung verbucht. Keine anfragende Person, kein Termin, Betrag oder Anzahl."
+    },
+    "crm_gifts": {
+      "name": "Kundengeschenke",
+      "configured": "Der Funktionsschalter customerGifts ist effektiv aktiviert; nur ein Wahrheitswert.",
+      "used": "Ein Admin hat ein Kundengeschenk angelegt oder geändert. Keine Empfänger, Inhalte oder Anzahlen."
+    },
+    "crm_project_brief": {
+      "name": "Projekt-Briefings",
+      "configured": "Mindestens ein Projekt hat ein Briefing; keine Antworten, Felder oder Projekte.",
+      "used": "Ein Admin hat ein Projekt-Briefing angelegt oder geändert. Keine Antworten, Felder, Projekte oder Anzahlen."
+    },
+    "customer_portal_multi_login": {
+      "name": "Mehrere Portal-Logins pro Kunde",
+      "configured": "Mindestens ein Kundenkonto hat mehr als einen Portal-Login; keine Namen, Adressen oder Anzahlen."
+    },
+    "gallery_download_limit": {
+      "name": "Download-Limit pro Galerie",
+      "configured": "Mindestens eine Galerie hat ein Download-Limit; keine Limits, Galerien oder Anzahlen."
+    },
+    "gallery_default_download_limit": {
+      "name": "Standard-Download-Limit für neue Galerien",
+      "configured": "Ein Standard-Download-Limit für neue Galerien ist gesetzt; nicht der Wert."
+    },
+    "gallery_photo_credits": {
+      "name": "Uploader-Namen und Fotonachweise",
+      "configured": "Mindestens eine Galerie fragt Gäste nach einem Namen oder zeigt Fotonachweise; keine Namen."
+    },
+    "gallery_password_recovery": {
+      "name": "Wiederherstellbare Galerie-Passwörter",
+      "configured": "Galerie-Passwörter werden für Admins wiederherstellbar gespeichert; keine Passwörter."
+    },
+    "share_mount_watch": {
+      "name": "Überwachte externe Ordner",
+      "configured": "Mindestens eine Galerie importiert automatisch aus einem überwachten externen Ordner; keine Pfade."
+    },
+    "gallery_team": {
+      "name": "Galerie-Teams",
+      "configured": "Mindestens eine Galerie hat einen zusätzlich zugewiesenen Admin; keine Admins, Galerien oder Anzahlen."
+    },
+    "guest_upload_moderation": {
+      "name": "Moderation von Gast-Uploads",
+      "configured": "Mindestens eine Galerie hält Gast-Uploads zur Prüfung zurück; keine Galerien oder Anzahlen.",
+      "used": "Ein Admin hat einen zurückgehaltenen Gast-Upload freigegeben oder abgelehnt. Keine Fotos, Gäste oder Anzahlen."
+    },
+    "gallery_embed": {
+      "name": "Galerie-Einbettungen",
+      "configured": "Die Funktion embed ist aktiviert und mindestens eine Galerie hat einen Einbettungslink; keine Links oder Galerien."
+    },
+    "gallery_event_code": {
+      "name": "Event-Codes für Galerien",
+      "configured": "Mindestens eine Galerie hat einen Event-Code; keine Codes oder Galerien."
+    },
+    "photo_editor": {
+      "name": "Foto-Editor",
+      "configured": "Der Funktionsschalter photoEditor ist effektiv aktiviert; nur ein Wahrheitswert.",
+      "used": "Ein Admin hat eine Bearbeitung im Foto-Editor gespeichert. Keine Fotos, Einstellungen oder Anzahlen."
+    },
+    "photo_sales": {
+      "name": "Fotoverkauf",
+      "configured": "Mindestens eine Galerie verkauft Fotos; keine Preise, Produkte, Bestellungen oder Galerien."
+    },
+    "print_sales": {
+      "name": "Print-Verkauf",
+      "configured": "Der Funktionsschalter printSales ist effektiv aktiviert und mindestens eine Galerie bietet Abzüge an; keine Produkte oder Preise.",
+      "used": "Ein Admin hat eine Print-Bestellung bearbeitet. Keine Bestellungen, Kunden, Beträge oder Anzahlen."
+    },
+    "album_products": {
+      "name": "Albumprodukte",
+      "configured": "Der Funktionsschalter albumProducts ist effektiv aktiviert; nur ein Wahrheitswert.",
+      "used": "Ein Admin hat ein Albumprodukt angelegt oder geändert. Keine Produkte, Preise oder Anzahlen."
+    },
+    "website_builder": {
+      "name": "Website-Builder",
+      "configured": "Der Funktionsschalter websiteBuilder ist effektiv aktiviert; nur ein Wahrheitswert.",
+      "used": "Ein Admin hat die Website gespeichert, veröffentlicht oder zurückgesetzt. Keine Inhalte, Seiten, Menüeinträge oder Anzahlen."
+    },
+    "website_published": {
+      "name": "Veröffentlichte Website",
+      "configured": "Eine mit dem Website-Builder erstellte Fassung ist veröffentlicht; keine Inhalte oder Adresse."
+    },
+    "analytics_umami": {
+      "name": "Umami-Besucherstatistik",
+      "configured": "Umami ist der aktive Analytics-Anbieter mit gültiger Adresse und Site-ID; keine Adresse, Site-ID oder Schlüssel."
+    },
+    "analytics_rybbit": {
+      "name": "Rybbit-Besucherstatistik",
+      "configured": "Rybbit ist der aktive Analytics-Anbieter mit gültiger Adresse und Site-ID; keine Adresse, Site-ID oder Schlüssel."
+    },
+    "analytics_provider_api": {
+      "name": "Analytics-Statistiken im Dashboard",
+      "configured": "Der aktive Analytics-Anbieter hat zusätzlich einen API-Schlüssel, sodass das Dashboard seine Statistiken zeigen kann; kein Schlüssel."
+    },
+    "admin_passkeys": {
+      "name": "Admin-Passkeys",
+      "configured": "Mindestens ein Admin hat einen Passkey registriert; keine Admins, Geräte oder Anzahlen."
+    },
+    "rsync_backups": {
+      "name": "rsync-Backup-Ziel",
+      "configured": "Das konfigurierte Backup-Ziel ist rsync mit eingetragenem Host; kein Host, Pfad oder Zugangsdaten.",
+      "used": "Ein Admin hat ein Backup zum konfigurierten rsync-Ziel gestartet. Kein Host, Pfad, Größe oder Anzahl."
     }
   },
   "inventory": {
@@ -455,6 +597,65 @@
     "photos": {
       "name": "Gespeicherte Fotoeinträge",
       "description": "Aktuelle Anzahl der Fotoeinträge ohne Videos, einschließlich RAW, Gast-Uploads und Einträgen archivierter Galerien. Eine Gesamtzahl der Installation; keine eindeutigen Dateien, Vorschaubilder, Verarbeitungserfolge oder Fotoinhalte. Gelöschte Einträge zählen nicht."
+    },
+    "videos": {
+      "name": "Gespeicherte Videos",
+      "description": "Aktuelle Anzahl der Videoeinträge, einschließlich Gast-Uploads und Einträgen archivierter Galerien. Eine Gesamtzahl der Installation; keine Laufzeiten, Größen, Formate oder Dateien. Gelöschte Einträge zählen nicht."
+    },
+    "customers": {
+      "name": "Aktive Kunden",
+      "description": "Aktuelle Anzahl aktiver Kundenkonten. Deaktivierte und gelöschte Konten zählen nicht. Eine Gesamtzahl der Installation; keine Namen, Adressen oder sonstigen Kundendaten."
+    },
+    "projects": {
+      "name": "Projekte",
+      "description": "Aktuelle Anzahl der Projekte in jedem Status. Ältere Installationen enthalten je Galerie ein Projekt, das bei der Einführung der Projekte automatisch angelegt wurde. Eine Gesamtzahl; keine Namen, Kunden oder Beträge."
+    },
+    "galleries_downloads_disabled": {
+      "name": "Galerien mit abgeschalteten Downloads",
+      "description": "Aktuelle Anzahl der Galerien, deren Downloads abgeschaltet sind, einschließlich archivierter Galerien. Eine Gesamtzahl; keine Galerien."
+    },
+    "galleries_download_limit": {
+      "name": "Galerien mit Download-Limit",
+      "description": "Aktuelle Anzahl der Galerien mit Download-Limit, einschließlich Limits, die aus dem Standard für neue Galerien übernommen wurden. Eine Gesamtzahl; keine Limits oder Galerien."
+    },
+    "website_pages": {
+      "name": "Website-Seiten",
+      "description": "Anzahl der Seiten im aktuellen Entwurf des Website-Builders. Keine Titel, Adressen oder Inhalte."
+    },
+    "website_menu_items": {
+      "name": "Website-Menüeinträge",
+      "description": "Anzahl der Menüeinträge im aktuellen Entwurf des Website-Builders. Keine Beschriftungen oder Ziele."
     }
-  }
+  },
+  "activity": {
+    "guest_downloads": {
+      "name": "Einzel-Downloads durch Gäste, letzte 30 Tage",
+      "description": "Anzahl der Downloads einzelner Fotos oder Videos aus Galerien in den 30 Tagen vor dem Bericht, durch Gäste und Portal-Kunden. Admin-Vorschauen und API-Downloads zählen nicht. Eine Gesamtzahl; keine Galerien, Dateien, Gäste oder Zeitpunkte."
+    },
+    "guest_zip_downloads": {
+      "name": "ZIP-Downloads, letzte 30 Tage",
+      "description": "Anzahl der ZIP-Downloads (ganze Galerie, Auswahl oder zugestellter Download-Auftrag) in den 30 Tagen vor dem Bericht. Eine Gesamtzahl; keine Galerien, Gäste oder Zeitpunkte."
+    },
+    "portal_logins": {
+      "name": "Logins im Kundenportal, letzte 30 Tage",
+      "description": "Anzahl erfolgreicher Logins im Kundenportal in den 30 Tagen vor dem Bericht. Eine Gesamtzahl; keine Kunden, Adressen oder Zeitpunkte."
+    },
+    "portal_customers": {
+      "name": "Kunden mit Login, letzte 30 Tage",
+      "description": "Anzahl verschiedener Kundenkonten mit mindestens einem Portal-Login in den 30 Tagen vor dem Bericht. Eine Gesamtzahl; keine Kunden."
+    },
+    "projects_created": {
+      "name": "Neue Projekte, letzte 30 Tage",
+      "description": "Anzahl der in den 30 Tagen vor dem Bericht angelegten Projekte. Eine Gesamtzahl; keine Namen, Kunden oder Beträge."
+    }
+  },
+  "website_blocks": {
+    "name": "Verwendete Website-Blocktypen",
+    "description": "Welche Blocktypen aus einer festen Liste im aktuellen Entwurf des Website-Builders vorkommen, ohne Anzahlen, Reihenfolge, Seiten oder Inhalte."
+  },
+  "project_parts": {
+    "name": "Verwendete Projektbestandteile",
+    "description": "Welche Arten von Einträgen aus einer festen Liste mit mindestens einem Projekt verknüpft sind: Briefing, Stunden, Angebote, Verträge, Rechnungen, Dokumente, Buchungsanfragen. Keine Projekte, Anzahlen oder Inhalte. Ältere Installationen haben bestehende Angebote und Verträge automatisch verknüpft."
+  },
+  "recent_use": "Für jede Funktion mit Nutzungssignal ist used_30d wahr, wenn diese Nutzung zuletzt innerhalb der 30 Tage vor dem Bericht beobachtet wurde. Lokal wird pro Funktion nur der Tag der letzten Beobachtung gespeichert; er verlässt die Installation nie."
 }

@@ -3,30 +3,33 @@ export interface Aggregate {
   schema_versions: Record<string, number>;
   installations: number;
   // null: fewer than min_group_size installations answered (participant view).
-  inventory: Record<"galleries" | "photos", { total: number | null; reported: number }>;
-  features: Record<string, { configured: number | null; used: number | null; reported: number; used_reported: number }>;
+  inventory: Record<string, Totals>;
+  activity: Record<string, Totals>;
+  features: Record<string, {
+    configured: number | null; used: number | null; reported: number; used_reported: number;
+    // usage.v7+: used within the 30 days before each report.
+    used_30d: number | null; recent_reported: number;
+  }>;
   versions: Record<string, number>;
   layouts: Record<string, number>;
+  website_blocks: Record<string, number>;
+  project_parts: Record<string, number>;
   versions_reported: number;
   layouts_reported: number;
+  website_blocks_reported: number;
+  project_parts_reported: number;
 }
+// Installation totals: the sum, how many installations supplied the value,
+// and how many reported more than zero. null when suppressed.
+export type Totals = { total: number | null; reported: number; positive: number | null };
 export interface Summary extends Aggregate {
   schema_version: string;
   // Installations whose latest report falls in the last window_days UTC days.
   active?: Aggregate & { since: string; window_days: number };
-  schema_versions: Record<string, number>;
-  installations: number;
-  // null: fewer than min_group_size installations answered (participant view).
-  inventory: Record<"galleries" | "photos", { total: number | null; reported: number }>;
-  features: Record<string, { configured: number | null; used: number | null; reported: number; used_reported: number }>;
-  versions: Record<string, number>;
-  layouts: Record<string, number>;
-  versions_reported: number;
-  layouts_reported: number;
   history: { date: string; reports: number }[];
   // Participant view only; the maintainer summary is unfiltered.
   min_group_size?: number;
-  suppressed?: Record<"versions" | "layouts" | "schema_versions", number>;
+  suppressed?: Record<"versions" | "layouts" | "schema_versions" | "website_blocks" | "project_parts", number>;
 }
 export interface Feedback {
   id: string;

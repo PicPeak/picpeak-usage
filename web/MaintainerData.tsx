@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api, downloadWith, stamp, type Summary } from "./api";
 import { History } from "./History";
 import { FeatureAdoption, type FeatureSelection } from "./FeatureAdoption";
-import { InventorySummary } from "./InventorySummary";
+import { InventorySummary, VolumeSummary } from "./InventorySummary";
 import { messages, type Language } from "./historyLocale";
 import { useRequestScope } from "./useRequestScope";
 
@@ -91,6 +91,7 @@ export function MaintainerData({
           setSelection(value);
         }} />
         <InventorySummary inventory={summary.inventory} />
+        <VolumeSummary data={summary.active ?? summary} />
       </>}
       <History
         key={`history:${selected?.id || "all"}:${epoch}`}

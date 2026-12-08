@@ -108,15 +108,16 @@ for (const engine of ['sqlite', ...(process.env.TEST_DATABASE_URL ? ['pg'] : [])
     await send(zero, 'report', payload());
     clock.now += 86400000;
     await send(c3, 'report', payload('usage.v3', { galleries: 12, photos: 125 }));
-    const expected = { galleries: { total: 12, reported: 2 }, photos: { total: 125, reported: 2 } };
-    assert.deepEqual((await c.summary()).inventory, expected);
+    const expected = { galleries: { total: 12, reported: 2, positive: 1 }, photos: { total: 125, reported: 2, positive: 1 } };
+    const pick = inventory => ({ galleries: inventory.galleries, photos: inventory.photos });
+    assert.deepEqual(pick((await c.summary()).inventory), expected);
     const input = { from: '2026-08-01', to: '2026-09-30', interval: 'month' };
     const series = await history(c, input, { credential: a.installation_id });
-    assert.deepEqual(series.points[0].inventory.photos, { total: 0, reported: 0 });
-    assert.deepEqual(series.points[1].inventory, expected);
+    assert.deepEqual(series.points[0].inventory.photos, { total: 0, reported: 0, positive: 0 });
+    assert.deepEqual(pick(series.points[1].inventory), expected);
     assert.equal(series.points[1].reports, 3);
     const own = await history(c, { ...input, scope: 'own' }, { credential: c3.installation_id });
-    assert.deepEqual(own.points[1].inventory.photos, { total: 125, reported: 1 });
+    assert.deepEqual(own.points[1].inventory.photos, { total: 125, reported: 1, positive: 1 });
     const admin = await history(c, { ...input, installation_id: c3.installation_id }, { maintainer: true });
     assert.deepEqual(admin.points, own.points);
     await request(app).post('/api/participant/history').send(input).expect(401);
@@ -124,7 +125,7 @@ for (const engine of ['sqlite', ...(process.env.TEST_DATABASE_URL ? ['pg'] : [])
     assert.equal(data.records.filter(r => r.inventory).length, 2);
     assert.ok(!JSON.stringify(data).includes(c3.installation_id));
     await send(c3, 'delete', {});
-    assert.deepEqual((await c.summary()).inventory.photos, { total: 0, reported: 1 });
-    assert.deepEqual((await history(c, input, { credential: a.installation_id })).points[1].inventory.photos, { total: 0, reported: 1 });
+    assert.deepEqual((await c.summary()).inventory.photos, { total: 0, reported: 1, positive: 0 });
+    assert.deepEqual((await history(c, input, { credential: a.installation_id })).points[1].inventory.photos, { total: 0, reported: 1, positive: 0 });
   });
 }

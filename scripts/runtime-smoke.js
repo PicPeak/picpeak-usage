@@ -1,4 +1,5 @@
 "use strict";
+const currentTotals = require("../test/helpers/currentReport.cjs");
 // Exercises the shipped image, including its native SQLite binding, under the
 // production hardening flags. Only uniquely named synthetic resources are used.
 const assert = require("node:assert/strict");
@@ -99,7 +100,7 @@ async function main() {
       report_date: now.slice(0, 10),
       generated_at: now,
       gallery_layouts: ["grid"],
-      inventory: { galleries: 3, photos: 12 },
+      ...currentTotals({ galleries: 3, photos: 12 }),
       features: Object.fromEntries(
         Object.entries(p.emptyFeatures()),
       ),

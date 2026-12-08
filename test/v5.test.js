@@ -11,13 +11,13 @@ test('v5 is closed, size-bounded and leaves v4 validation byte-for-byte immutabl
   assert.equal(crypto.createHash('sha256').update(JSON.stringify(p.ingressEnvelopeSchemas['usage.v4'])).digest('hex'),
     '65e57ed81c3d686815028729411567d896b371b948001c17df3f2874198613fd');
   const id = p.generateIdentity(), now = new Date('2026-09-07T12:00:00.000Z');
-  const payload = { features: p.emptyFeatures(), inventory: { galleries: p.MAX_INVENTORY_COUNT, photos: p.MAX_INVENTORY_COUNT },
+  const payload = { features: p.emptyFeatures('usage.v5'), inventory: { galleries: p.MAX_INVENTORY_COUNT, photos: p.MAX_INVENTORY_COUNT },
     picpeak_version: '3.127.1-beta.0', report_date: '2026-09-07', generated_at: now.toISOString(), gallery_layouts: p.LAYOUTS };
-  const signed = fields => p.signPacket(p.makePacket(id, 'report', 1, { ...payload, features: fields }), id, now);
+  const signed = fields => p.signPacket(p.makePacket(id, 'report', 1, { ...payload, features: fields }, 'usage.v5'), id, now);
   const e = signed(payload.features);
   assert.ok(Buffer.byteLength(JSON.stringify(e)) < p.MAX_BYTES);
   assert.deepEqual(p.verifyEnvelope(e, now.getTime()).payload, payload);
-  assert.equal(p.FEATURE_KEYS.length, 87); assert.equal(p.ALL_FEATURE_KEYS.length, 94);
+  assert.equal(p.featureKeysFor('usage.v5').length, 87);
   for (const addition of [
     { email_template_delivery: { configured: true, used: true, recipient: 'PRIVATE@example.test' } },
     { cms_content_editing: { configured: true, used: true, content: 'PRIVATE' } },
@@ -42,9 +42,9 @@ test('v5 requires consent, preserves broad old answers, and never fills missing 
   await send(b, 'register', { consent_version: 'usage-consent.v5' }, 'usage.v5');
   await send(b, 'report', report({ email_template_editing: { used: false }, email_template_delivery: { used: true } }), 'usage.v5');
   const summary = await c.summary();
-  assert.deepEqual(summary.features.email_templates, { configured: 1, reported: 1, used: 1, used_reported: 1 });
-  assert.deepEqual(summary.features.email_template_editing, { configured: 0, reported: 0, used: 0, used_reported: 1 });
-  assert.deepEqual(summary.features.email_template_delivery, { configured: 0, reported: 0, used: 1, used_reported: 1 });
+  assert.deepEqual(summary.features.email_templates, { configured: 1, reported: 1, used: 1, used_reported: 1, used_30d: 0, recent_reported: 0 });
+  assert.deepEqual(summary.features.email_template_editing, { configured: 0, reported: 0, used: 0, used_reported: 1, used_30d: 0, recent_reported: 0 });
+  assert.deepEqual(summary.features.email_template_delivery, { configured: 0, reported: 0, used: 1, used_reported: 1, used_30d: 0, recent_reported: 0 });
   assert.deepEqual((await history(c, { from: '2026-09-07', to: '2026-09-07' }, { credential: a.installation_id })).points[0].features, summary.features);
   await send(a, 'consent', { consent_version: 'usage-consent.v5' }, 'usage.v5');
   assert.deepEqual(await c.receive(signedEnvelope(old.e.packet, a, now)), old.receipt);

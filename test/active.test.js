@@ -35,11 +35,11 @@ test('the active window counts only installations whose latest report is from th
   await install(false);
   const summary = (await request(app).get('/api/maintainer/summary').set('Authorization', `Bearer ${SECRET}`).expect(200)).body;
   assert.equal(summary.installations, 3);
-  assert.deepEqual(summary.features.crm, { configured: 3, used: 1, reported: 3, used_reported: 3 });
+  assert.deepEqual(summary.features.crm, { configured: 3, used: 1, reported: 3, used_reported: 3, used_30d: 0, recent_reported: 0 });
   assert.equal(summary.active.since, '2026-10-12');
   assert.equal(summary.active.window_days, 30);
   assert.equal(summary.active.installations, 2);
-  assert.deepEqual(summary.active.features.crm, { configured: 2, used: 0, reported: 2, used_reported: 2 });
+  assert.deepEqual(summary.active.features.crm, { configured: 2, used: 0, reported: 2, used_reported: 2, used_30d: 0, recent_reported: 0 });
 
   // The window moves at UTC midnight without any new report: the cached
   // summary must not keep yesterday's population.
@@ -67,7 +67,7 @@ test('participants get the active population suppressed like the all-time one', 
   const summary = (await request(app).get('/api/participant/summary').set('Authorization', `Bearer ${id.installation_id}`).expect(200)).body;
   assert.equal(summary.active.installations, 1);
   assert.equal(summary.active.min_group_size, 5);
-  assert.deepEqual(summary.active.features.crm, { configured: null, used: null, reported: 1, used_reported: 1 });
+  assert.deepEqual(summary.active.features.crm, { configured: null, used: null, reported: 1, used_reported: 1, used_30d: null, recent_reported: 0 });
   assert.deepEqual(summary.active.versions, {});
   assert.equal(summary.active.suppressed.versions, 1);
 });

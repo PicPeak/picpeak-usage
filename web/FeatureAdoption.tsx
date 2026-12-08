@@ -7,10 +7,10 @@ import { messages, type Language } from "./historyLocale";
 import { useRequestScope } from "./useRequestScope";
 
 export type FeatureSelection = { feature: string };
-type View = "all" | "majority" | "configured_unused" | "never" | "configuration" | "historical";
+type View = "all" | "majority" | "dormant" | "configured_unused" | "never" | "configuration" | "historical";
 type Population = "active" | "all";
 type Layout = "ranked" | "areas";
-export type Status = "in_use" | "configured_unused" | "never" | "configured_only" | "not_measurable" | "suppressed" | "unanswered";
+export type Status = "in_use" | "dormant" | "configured_unused" | "never" | "configured_only" | "not_measurable" | "suppressed" | "unanswered";
 type Signal = Aggregate["features"][string];
 const PREVIEW_SIZE = 8;
 const TREND_WEEKS = 12;
@@ -23,6 +23,15 @@ export function featureStatus(signal: Signal, observesUse: boolean, kind: string
   if (observesUse) {
     if (!signal.used_reported && !signal.reported) return "unanswered";
     if (signal.used === null) return "suppressed";
+    // usage.v7+ answers "used in the last 30 days" too; prefer it, so a
+    // feature tried once and abandoned is no longer reported as in use.
+    if (signal.recent_reported) {
+      if (signal.used_30d === null) return "suppressed";
+      if (signal.used_30d > 0) return "in_use";
+      // "Dormant" only when every installation that answered "used" could
+      // also answer the 30-day question; older schemas cannot say "not lately".
+      if (signal.used > 0 && signal.recent_reported >= signal.used_reported) return "dormant";
+    }
     if (signal.used > 0) return "in_use";
     if (kind !== "builtin" && signal.configured === null) return "suppressed";
     if (kind !== "builtin" && (signal.configured ?? 0) > 0) return "configured_unused";
@@ -84,6 +93,7 @@ export function FeatureAdoption({
     if (filter === "historical") return !Object.hasOwn(catalog.features, entry.key);
     if (filter === "majority") return !!entry.text.used && entry.used !== null && entry.used_reported > 0 && entry.used / entry.used_reported > 0.5;
     if (filter === "configured_unused") return entry.status === "configured_unused";
+    if (filter === "dormant") return entry.status === "dormant";
     if (filter === "never") return entry.status === "never";
     if (filter === "configuration") return !entry.text.used;
     return true;
@@ -102,7 +112,7 @@ export function FeatureAdoption({
   // features behind the compact default preview.
   const visible = showAll || search.trim() || view !== "all" || layout === "areas" ? filtered : filtered.slice(0, PREVIEW_SIZE);
   const count = (status: Status) => entries.filter(entry => entry.status === status).length;
-  const viewLabels = { all: t.adoptionAll, majority: t.adoptionMajority, configured_unused: t.statusConfiguredUnused, never: t.statusNever, configuration: t.adoptionConfiguration, historical: t.adoptionHistorical };
+  const viewLabels = { all: t.adoptionAll, majority: t.adoptionMajority, dormant: t.statusDormant, configured_unused: t.statusConfiguredUnused, never: t.statusNever, configuration: t.adoptionConfiguration, historical: t.adoptionHistorical };
   const format = (value: number) => value.toLocaleString(language);
   const schemaMix = Object.entries(scope.schema_versions).sort(([a], [b]) => b.localeCompare(a));
   const card = (entry: Entry) => <FeatureCard key={entry.key} entry={entry} total={scope.installations} language={language}
@@ -138,7 +148,7 @@ export function FeatureAdoption({
     {!scope.installations ? <p className="notice">{data.installations ? t.adoptionNoActive : t.adoptionEmpty}</p> : <>
       <div className="adoption-toolbar">
         <div className="adoption-views" role="group" aria-label={t.adoptionViews}>
-          {(["all", "majority", "configured_unused", "never", "configuration", "historical"] as const).map(filter => <button
+          {(["all", "majority", ...(count("dormant") || view === "dormant" ? ["dormant"] as const : []), "configured_unused", "never", "configuration", "historical"] as const).map(filter => <button
             key={filter} className="btn" aria-pressed={view === filter}
             onClick={() => { setView(filter); setShowAll(false); }}
           >{viewLabels[filter]} <span>{(filter === "historical" ? allEntries : entries).filter(entry => matches(entry, filter)).length.toLocaleString(language)}</span></button>)}
@@ -208,7 +218,10 @@ function FeatureCard({ entry, total, language, trend, onExplore }: {
       ? <div className="adoption-signal"><strong>{t.adoptionBuiltin}</strong><p className="caption">{t.adoptionAvailabilityOnly}</p></div>
       : <AdoptionSignal label={["flag", "capability"].includes(kind) ? t.adoptionEnabled : t.adoptionConfigured} yes={entry.configured} reported={entry.reported} total={total} language={language} />}
     {entry.text.used
-      ? <AdoptionSignal label={t.adoptionUsed} yes={entry.used} reported={entry.used_reported} total={total} language={language} />
+      ? <div>
+        <AdoptionSignal label={t.adoptionUsed} yes={entry.used} reported={entry.used_reported} total={total} language={language} />
+        {!!entry.recent_reported && <AdoptionSignal label={t.used30d} yes={entry.used_30d} reported={entry.recent_reported} total={total} language={language} />}
+      </div>
       : <div className="adoption-signal"><span className="small">{t.adoptionUsed}</span><p className="caption">{t.adoptionUseNotCollected}</p></div>}
     <div className="adoption-side">
       <Sparkline values={trend} language={language} />

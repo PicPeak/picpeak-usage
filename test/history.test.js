@@ -125,7 +125,7 @@ for (const engine of [
       configured: 1,
       used: 1,
       reported: 1,
-      used_reported: 1,
+      used_reported: 1, used_30d: 0, recent_reported: 0,
     });
     assert.equal(
       daily.points[1].features.gallery_guest_uploads.used_reported,
@@ -148,7 +148,7 @@ for (const engine of [
       configured: 0,
       used: 1,
       reported: 2,
-      used_reported: 2,
+      used_reported: 2, used_30d: 0, recent_reported: 0,
     });
     assert.deepEqual(weekly.points[1].versions, { "3.1.0": 1, "3.2.0": 1 });
     assert.deepEqual(weekly.points[1].layouts, { grid: 2, masonry: 1 });

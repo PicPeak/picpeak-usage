@@ -75,9 +75,10 @@ for (const engine of ['sqlite', ...(process.env.TEST_DATABASE_URL ? ['pg'] : [])
       report({ picpeak_version: null, features: null, gallery_layouts: null, inventory: null }))).expect(200);
     const summary = await c.summary();
     assert.equal(summary.installations, 5);
-    assert.deepEqual(summary.features.crm, { configured: 3, used: 0, reported: 3, used_reported: 0 });
-    assert.deepEqual(summary.features.face_recognition, { configured: 0, used: 0, reported: 0, used_reported: 3 });
-    assert.deepEqual(summary.inventory, { galleries: { total: 0, reported: 1 }, photos: { total: 0, reported: 0 } });
+    assert.deepEqual(summary.features.crm, { configured: 3, used: 0, reported: 3, used_reported: 0, used_30d: 0, recent_reported: 0 });
+    assert.deepEqual(summary.features.face_recognition, { configured: 0, used: 0, reported: 0, used_reported: 3, used_30d: 0, recent_reported: 0 });
+    assert.deepEqual({ galleries: summary.inventory.galleries, photos: summary.inventory.photos },
+      { galleries: { total: 0, reported: 1, positive: 0 }, photos: { total: 0, reported: 0, positive: 0 } });
     assert.equal(summary.versions_reported, 3);
     assert.equal(summary.layouts_reported, 0);
     assert.deepEqual(summary.versions, { '1.0.0': 3 });
@@ -107,7 +108,7 @@ for (const engine of ['sqlite', ...(process.env.TEST_DATABASE_URL ? ['pg'] : [])
     assert.deepEqual(retry.body, accepted.body);
     assert.equal((await c.summary()).inventory.photos.total, 42);
     const old = await history(c, { from: '2020-01-02', to: '2020-01-02' }, { credential: id.installation_id });
-    assert.deepEqual(old.points[0].features.crm, { configured: 0, used: 0, reported: 1, used_reported: 0 });
+    assert.deepEqual(old.points[0].features.crm, { configured: 0, used: 0, reported: 1, used_reported: 0, used_30d: 0, recent_reported: 0 });
     // A later, partial old-version report replaces the whole snapshot. Do not
     // silently forward-fill its missing fields with previously known values.
     clock.now += 86400000;
@@ -148,7 +149,7 @@ for (const engine of ['sqlite', ...(process.env.TEST_DATABASE_URL ? ['pg'] : [])
       const payload = report(); mutate(payload);
       await request(app).post('/api/envelopes').send(envelope(id, 'report', 1, payload, version)).expect(400);
     }
-    for (const version of ['usage.v0', 'usage.v7', '__proto__', 'constructor'])
+    for (const version of ['usage.v0', 'usage.v8', '__proto__', 'constructor'])
       await request(app).post('/api/envelopes').send(envelope(id, 'report', 1, report(), version)).expect(400);
     const tampered = envelope(id, 'report', 1, report({ features: { crm: { used: true } } }));
     tampered.packet.payload.features.crm.used = false;

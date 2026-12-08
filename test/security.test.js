@@ -1,3 +1,4 @@
+const currentTotals = require("./helpers/currentReport.cjs");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
@@ -59,7 +60,7 @@ async function fixture(t, engine, options = {}) {
     picpeak_version: version,
     report_date: new Date(clock.now).toISOString().slice(0, 10),
     generated_at: new Date(clock.now).toISOString(),
-    inventory: { galleries: 0, photos: 0 },
+    ...currentTotals(),
     gallery_layouts: ["grid"],
     features: Object.fromEntries(
       Object.entries(p.emptyFeatures()),
