@@ -4,6 +4,9 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends python3 make g++ \
   && rm -rf /var/lib/apt/lists/*
 ENV npm_config_build_from_source=true
+# tar 8 (audit override) breaks node-gyp's header download; build sqlite3
+# against the headers this image already ships instead.
+ENV npm_config_nodedir=/usr/local
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
