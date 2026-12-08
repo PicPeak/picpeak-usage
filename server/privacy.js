@@ -35,7 +35,9 @@ function suppressAggregate(aggregate, k = MIN_GROUP_SIZE) {
       else suppressed[name] += count;
     }
   }
-  return { ...aggregate, features, inventory, ...distributions, suppressed, min_group_size: k };
+  const result = { ...aggregate, features, inventory, ...distributions, suppressed, min_group_size: k };
+  if (aggregate.active) result.active = suppressAggregate(aggregate.active, k);
+  return result;
 }
 
 const suppressHistory = (result, k = MIN_GROUP_SIZE) =>

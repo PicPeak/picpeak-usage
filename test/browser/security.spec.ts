@@ -209,7 +209,7 @@ for (const width of [1280, 390]) {
     await expect(language).toHaveCount(1);
     const adoption = page.locator("#adoption"), chart = page.locator(".usage-history");
     await adoption.getByRole("searchbox").fill("crm");
-    await adoption.getByRole("button", { name: german.adoptionUnused, exact: false }).click();
+    await adoption.getByRole("button", { name: german.statusNever, exact: false }).click();
     await chart.locator(".history-options > summary").click();
     await chart.getByRole("combobox", { name: german.scope, exact: true }).selectOption("own");
     await chart.getByRole("combobox", { name: german.range, exact: true }).selectOption("custom");
@@ -226,7 +226,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByRole("heading", { name: "Galleries and photos" })).toBeVisible();
     await expect(chart.getByRole("heading", { name: "Usage over time", exact: true })).toBeVisible();
     await expect(adoption.getByRole("searchbox")).toHaveValue("crm");
-    await expect(adoption.getByRole("button", { name: "No reported use", exact: false })).toHaveAttribute("aria-pressed", "true");
+    await expect(adoption.getByRole("button", { name: "Not seen anywhere", exact: false })).toHaveAttribute("aria-pressed", "true");
     await expect(chart.getByRole("combobox", { name: "Reporters", exact: true })).toHaveValue("own");
     await expect(chart.getByRole("combobox", { name: "Date range", exact: true })).toHaveValue("custom");
     await expect(chart.getByRole("combobox", { name: "Group by", exact: true })).toHaveValue("week");
@@ -883,6 +883,10 @@ for (const width of [1280, 390]) test(`feature overview at ${width}px: ranks ado
   await expect(crm.getByRole('meter', { name: 'Used since consent', exact: true })).toHaveAttribute('aria-valuenow', '75');
   await expect(crm).toContainText('2 yes · 1 no · 1 unknown');
   await expect(crm).toContainText('3 yes · 1 no · 0 unknown');
+  await expect(crm.locator('.status')).toHaveText('In use');
+  await expect(overview.locator('.adoption-stats')).toContainText('Active installations');
+  // All four seeded installations reported today, so both populations agree.
+  await expect(overview).toContainText('4 of 4 installations reported in this window');
   await expect(page.locator('.history-options')).not.toHaveAttribute('open');
   await expect(page.locator('.usage-history').getByRole('combobox', { name: 'Metric', exact: true })).not.toBeVisible();
   await overview.screenshot({ path: testInfo.outputPath(`feature-overview-en-${width}.png`) });
@@ -890,13 +894,25 @@ for (const width of [1280, 390]) test(`feature overview at ${width}px: ranks ado
   // Quotes are used by exactly half of those answering, so not a majority.
   await expect(features).toHaveCount(2);
   await expect(features.nth(1)).toHaveAccessibleName('Admin video uploads');
-  await overview.getByRole('button', { name: 'No reported use', exact: false }).click();
+  // CRM is used everywhere and quotes by half: neither is "not seen".
+  await overview.getByRole('button', { name: 'Not seen anywhere', exact: false }).click();
   await expect(features.filter({ hasText: 'Client management' })).toHaveCount(0);
-  await expect(features.filter({ hasText: 'Actual use is not collected.' })).toHaveCount(0);
+  await expect(overview.getByRole('article', { name: 'Quotes', exact: true })).toHaveCount(0);
+  await expect(features.first().locator('.status')).toHaveText('Not seen anywhere');
+  // Nothing is configured but unused in this seed.
+  await overview.getByRole('button', { name: 'Configured, not used', exact: false }).click();
+  await expect(features).toHaveCount(0);
   await overview.getByRole('button', { name: 'Configuration only', exact: false }).click();
   await expect(features).toHaveCount(23);
   await expect(features.filter({ hasText: 'Actual use is not collected.' })).toHaveCount(23);
   await overview.getByRole('button', { name: 'All features', exact: false }).click();
+  // The area layout shows every current feature under its catalog category.
+  await overview.getByRole('button', { name: 'By area', exact: true }).click();
+  await expect(features).toHaveCount(87);
+  const crmArea = overview.getByRole('region', { name: 'Clients and CRM', exact: true });
+  await expect(crmArea.getByRole('article', { name: 'Client management', exact: true })).toHaveCount(1);
+  await expect(crmArea.getByRole('heading', { level: 3 }).first()).toContainText('of 14 in use or configured');
+  await overview.getByRole('button', { name: 'Ranked', exact: true }).click();
   await overview.getByRole('button', { name: 'Show all 87 features', exact: true }).click();
   await expect(features).toHaveCount(87);
   await overview.getByRole('button', { name: 'Show the top 8', exact: true }).click();
@@ -1046,3 +1062,40 @@ for (const width of [1280, 390]) {
     }
   });
 }
+
+test('feature trend lines show the weekly share and the active window drops quiet installations', async ({ page, collector }, testInfo) => {
+  const report = async (id: any, sequence: number, used: boolean, at: number) => {
+    const date = new Date(at);
+    await collector.c.receive(signedEnvelope(p.makePacket(id, 'report', sequence, {
+      report_date: date.toISOString().slice(0, 10), generated_at: date.toISOString(),
+      features: { ...p.emptyFeatures(), crm: { configured: true, used } },
+    }), id, date));
+  };
+  const day = 86400000;
+  const ids = [p.generateIdentity(), p.generateIdentity(), p.generateIdentity()];
+  collector.clock.offset = -40 * day;
+  const old = Date.now() + collector.clock.offset;
+  for (const id of ids) await collector.c.receive(signedEnvelope(p.makePacket(id, 'register', 0, { consent_version: p.CURRENT_CONSENT_VERSION }), id, old));
+  // The third installation reported once, 40 days ago, and went quiet.
+  await report(ids[2], 1, true, old);
+  collector.clock.offset = -14 * day;
+  await report(ids[0], 1, false, Date.now() + collector.clock.offset);
+  await report(ids[1], 1, false, Date.now() + collector.clock.offset);
+  collector.clock.offset = 0;
+  await report(ids[0], 2, true, Date.now());
+  await page.goto(`${collector.url}/maintainer`);
+  await page.getByLabel('Maintainer access token').fill(SECRET);
+  await page.getByRole('button', { name: 'Open maintainer workspace' }).click();
+  const overview = page.locator('.adoption-overview');
+  await overview.getByRole('searchbox').fill('crm');
+  const crm = overview.getByRole('article', { name: 'Client management', exact: true });
+  // The fixture's own installation plus ids[0] and ids[1] are active; ids[2] is not.
+  await expect(overview).toContainText('3 of 4 installations reported in this window');
+  await expect(crm).toContainText('1 yes · 2 no · 0 unknown');
+  // Weekly share among installations answering that week: the quiet
+  // installation's 100% six weeks ago, 0 of 2 two weeks ago, 1 of 2 now.
+  await expect(crm.getByRole('img')).toHaveAccessibleName('Share over the last 12 weeks: 100% to 50%');
+  await overview.getByRole('button', { name: 'All reporters', exact: true }).click();
+  await expect(crm).toContainText('2 yes · 2 no · 0 unknown');
+  await overview.screenshot({ path: testInfo.outputPath('feature-trend-en-1280.png') });
+});

@@ -1,5 +1,19 @@
-export interface Summary {
+// One population's aggregate of each installation's latest report.
+export interface Aggregate {
+  schema_versions: Record<string, number>;
+  installations: number;
+  // null: fewer than min_group_size installations answered (participant view).
+  inventory: Record<"galleries" | "photos", { total: number | null; reported: number }>;
+  features: Record<string, { configured: number | null; used: number | null; reported: number; used_reported: number }>;
+  versions: Record<string, number>;
+  layouts: Record<string, number>;
+  versions_reported: number;
+  layouts_reported: number;
+}
+export interface Summary extends Aggregate {
   schema_version: string;
+  // Installations whose latest report falls in the last window_days UTC days.
+  active?: Aggregate & { since: string; window_days: number };
   schema_versions: Record<string, number>;
   installations: number;
   // null: fewer than min_group_size installations answered (participant view).

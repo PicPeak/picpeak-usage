@@ -294,7 +294,7 @@ function Overview({
           <strong>{t.firstReportsTitle}</strong> {t.firstReportsIntro}
         </div>
       )}
-      <FeatureAdoption data={data} onExplore={setSelection} />
+      <FeatureAdoption data={data} onExplore={setSelection} token={credential} />
       <InventorySummary inventory={data.inventory} />
       <History token={credential} selection={selection} />
       <aside className="overview-extras">

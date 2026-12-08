@@ -233,7 +233,12 @@ portal requests never set markers or cause reports.
   reader credential is `Authorization: Bearer <lookup hash>` of a registered
   installation or a live voting session token.
 - `/api/participant/summary`: latest adoption/version/layout distributions and
-  daily history. Opt-out removes historical contributions too.
+  daily history. Opt-out removes historical contributions too. The top-level
+  aggregate covers every installation that ever reported; `active` repeats the
+  same shape for installations whose latest report falls in the last
+  `window_days` (30) UTC days, from `active.since` inclusive. The portal ranks
+  adoption on `active` by default, so an installation that stopped reporting
+  no longer holds a share up. Both are suppressed for participants.
 - `POST /api/participant/history`: bearer-authenticated time series. Body:
   `from` (inclusive UTC date or `all`), `to` (inclusive UTC date), `interval`
   (`day`, `week`, `month`) and `scope` (`all`, `own`). Defaults: last 30 days,

@@ -904,7 +904,7 @@ blockquote cite {
 /* ---------- Feature overview ---------- */
 .adoption-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
   margin: 1.5rem 0;
 }
@@ -952,6 +952,59 @@ blockquote cite {
   font-variant-numeric: tabular-nums;
 }
 .adoption-result-summary { margin-bottom: 1rem; }
+.adoption-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.adoption-toolbar-row > label { flex: 1 1 16rem; max-width: 28rem; }
+.segmented { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
+.segmented .btn { padding: 0.5rem 0.75rem; font-size: var(--text-small); }
+.segmented .btn[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: var(--primary);
+}
+.adoption-area { margin-top: 1.75rem; }
+.adoption-area > h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding-bottom: 0.5rem;
+  font-size: var(--text-body);
+}
+.adoption-area > h3 small {
+  font: 400 var(--text-label) var(--font-mono);
+  color: var(--ink-muted);
+}
+/* One state per feature. Colour only reinforces the words. */
+.status {
+  display: inline-block;
+  margin: 0.375rem 0.375rem 0 0;
+  padding: 0.125rem 0.375rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: 400 var(--text-label) var(--font-mono);
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+.status-in_use { border-color: var(--primary); background: var(--primary); color: var(--primary-ink); }
+.status-configured_unused { border-color: var(--accent); color: var(--accent); }
+.status-configured_only { border-color: var(--primary); color: var(--primary); }
+.status-never { border-style: dashed; }
+.adoption-side {
+  display: grid;
+  justify-items: end;
+  gap: 0.5rem;
+}
+.sparkline { margin: 0; display: grid; justify-items: end; gap: 0.125rem; }
+.sparkline svg { display: block; overflow: visible; }
+.sparkline-line { fill: none; stroke: var(--primary); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.sparkline-base { stroke: var(--line); stroke-width: 1; }
+.sparkline-empty { text-align: right; }
 .adoption-feature {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) repeat(2, minmax(0, 1fr)) auto;
@@ -995,10 +1048,14 @@ blockquote cite {
   .adoption-feature { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adoption-feature-name { grid-column: 1 / -1; }
   .adoption-trend { grid-column: 1 / -1; justify-self: start; }
+  .adoption-side { grid-column: 1 / -1; justify-items: start; grid-template-columns: auto auto; align-items: center; justify-content: start; }
+  .sparkline { justify-items: start; }
+  .sparkline-empty { text-align: left; }
   .overview-extras { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   .adoption-stats { grid-template-columns: 1fr; gap: 0.5rem; }
+  .adoption-side { grid-template-columns: 1fr; }
   .adoption-stats > div { flex-direction: row-reverse; align-items: center; gap: 1rem; padding: 0.75rem 1rem; }
   .adoption-stats dd { min-width: 2ch; }
   .adoption-feature { grid-template-columns: 1fr; }
