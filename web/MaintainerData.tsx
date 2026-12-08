@@ -86,7 +86,7 @@ export function MaintainerData({
       </div>}
       {!summary && !summaryError && <p role="status">{t.loading}</p>}
       {summary && <>
-        <FeatureAdoption data={summary} onExplore={value => {
+        <FeatureAdoption data={summary} token={token} maintainer onExplore={value => {
           setSelected(null);
           setSelection(value);
         }} />

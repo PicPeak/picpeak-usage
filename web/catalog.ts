@@ -37,3 +37,4 @@ export const inventoryText = (key: string, language: Language): InventoryText =>
   language === "de" ? germanInventory[key] || englishInventory[key] : englishInventory[key];
 
 export const configurationKind = (key: string): string => historicalFeatures[key as keyof typeof historicalFeatures].configuration;
+export const featureCategory = (key: string): string => historicalFeatures[key as keyof typeof historicalFeatures].category;

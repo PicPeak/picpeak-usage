@@ -12,8 +12,8 @@ const {
 } = require("../protocol/protocol.cjs");
 const SESSION_MS = 15 * 60 * 1000;
 const { readSnapshot } = require("./database");
-const { emptyInventory, addInventory } = require("./inventory");
-const { emptyFeatureTotals, addFeatures } = require("./aggregate");
+const { emptyAggregate, addReport } = require("./aggregate");
+const ACTIVE_WINDOW_DAYS = 30;
 const { recordParticipation, pruneWeeklyActivity } = require("./weeklyActivity");
 const PAGE_SIZE = 200;
 const { FIRST_REPORT_DATE } = require("./reportDates");
@@ -551,22 +551,25 @@ class Collector {
     // committed deletion on any replica invalidates all other replicas too.
     for (let attempt = 0; attempt < 3; attempt++) {
       const revision = await this.revision();
-      if (this.summaryCache?.revision === revision)
+      // The active window moves at UTC midnight even without new reports.
+      const since = this.activeSince();
+      if (this.summaryCache?.revision === revision && this.summaryCache.value.active.since === since)
         return this.summaryCache.value;
-      let pending = this.summaryLoads.get(revision);
+      const key = `${revision}:${since}`;
+      let pending = this.summaryLoads.get(key);
       if (!pending) {
         pending = readSnapshot(this.db, async (tx) => ({
           revision: await this.revision(tx),
-          value: await this.computeSummary(tx),
+          value: await this.computeSummary(tx, since),
         }));
-        this.summaryLoads.set(revision, pending);
+        this.summaryLoads.set(key, pending);
       }
       let computed;
       try {
         computed = await pending;
       } finally {
-        if (this.summaryLoads.get(revision) === pending)
-          this.summaryLoads.delete(revision);
+        if (this.summaryLoads.get(key) === pending)
+          this.summaryLoads.delete(key);
       }
       // Never repopulate the cache with an old in-flight computation after an
       // opt-out. Bound retries under sustained concurrent writes.
@@ -577,36 +580,25 @@ class Collector {
     throw new ProtocolError("DATASET_BUSY", 503);
   }
 
-  async computeSummary(db = this.db) {
-    const inventory = emptyInventory();
-    const versions = {};
-    const layouts = {};
-    const schemaVersions = {};
-    const features = emptyFeatureTotals();
+  async computeSummary(db = this.db, activeSince = this.activeSince()) {
+    // Two populations from the same latest snapshots: every installation that
+    // ever reported, and those whose latest report falls in the active window.
+    // An installation that stopped reporting still counts in the first, never
+    // in the second, so quiet installations cannot hold adoption up.
+    const all = emptyAggregate();
+    const active = emptyAggregate();
     let after = "";
-    let installations = 0;
-    let versionsReported = 0, layoutsReported = 0;
     for (;;) {
       const rows = await db("snapshots")
-        .select("installation_id", "projection")
+        .select("installation_id", "report_date", "projection")
         .where("installation_id", ">", after)
         .orderBy("installation_id")
         .limit(PAGE_SIZE);
       if (!rows.length) break;
-      installations += rows.length;
       for (const row of rows) {
         const report = JSON.parse(row.projection);
-        addInventory(inventory, report);
-        const schemaVersion = report.schema_version || "usage.v1";
-        schemaVersions[schemaVersion] = (schemaVersions[schemaVersion] || 0) + 1;
-        if (typeof report.picpeak_version === "string") {
-          versions[report.picpeak_version] = (versions[report.picpeak_version] || 0) + 1;
-          versionsReported++;
-        }
-        addFeatures(features, report, schemaVersion);
-        if (Array.isArray(report.gallery_layouts)) layoutsReported++;
-        for (const layout of report.gallery_layouts || [])
-          layouts[layout] = (layouts[layout] || 0) + 1;
+        addReport(all, report);
+        if (row.report_date >= activeSince) addReport(active, report);
       }
       after = rows.at(-1).installation_id;
     }
@@ -617,19 +609,18 @@ class Collector {
       .orderBy("report_date", "asc");
     return {
       schema_version: CURRENT_SCHEMA_VERSION,
-      inventory,
-      schema_versions: schemaVersions,
-      installations,
-      features,
-      versions,
-      layouts,
-      versions_reported: versionsReported,
-      layouts_reported: layoutsReported,
+      ...all,
+      active: { since: activeSince, window_days: ACTIVE_WINDOW_DAYS, ...active },
       history: history.map((r) => ({
         date: r.report_date,
         reports: Number(r.reports),
       })),
     };
+  }
+
+  // First UTC day of the active window, inclusive of today.
+  activeSince() {
+    return new Date(this.now() - (ACTIVE_WINDOW_DAYS - 1) * 86400000).toISOString().slice(0, 10);
   }
 
   async moderate(id, changes) {
