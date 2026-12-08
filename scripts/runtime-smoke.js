@@ -118,9 +118,9 @@ async function main() {
     assert.equal(summary.installations, 1);
     // A group of one is suppressed for participants in the shipped image.
     assert.equal(summary.min_group_size, 5);
-    assert.deepEqual(summary.inventory, {
-      galleries: { total: null, reported: 1 },
-      photos: { total: null, reported: 1 },
+    assert.deepEqual({ galleries: summary.inventory.galleries, photos: summary.inventory.photos }, {
+      galleries: { total: null, reported: 1, positive: null },
+      photos: { total: null, reported: 1, positive: null },
     });
     // The maintainer sees the persisted totals after the restart.
     const maintainer = await (
@@ -128,9 +128,9 @@ async function main() {
         headers: { Authorization: "Bearer synthetic-runtime-smoke-only-1234567890" },
       })
     ).json();
-    assert.deepEqual(maintainer.inventory, {
-      galleries: { total: 3, reported: 1 },
-      photos: { total: 12, reported: 1 },
+    assert.deepEqual({ galleries: maintainer.inventory.galleries, photos: maintainer.inventory.photos }, {
+      galleries: { total: 3, reported: 1, positive: 1 },
+      photos: { total: 12, reported: 1, positive: 1 },
     });
     const raw = await (
       await fetch(`${base}/api/participant/raw-export`, { headers })
