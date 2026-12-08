@@ -1,3 +1,4 @@
+const { latestProjections } = require("./helpers/snapshots.cjs");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -86,7 +87,7 @@ for (const engine of ['sqlite', ...(process.env.TEST_DATABASE_URL ? ['pg'] : [])
     assert.deepEqual(series.points[0].inventory, summary.inventory);
     assert.equal(series.points[0].versions_reported, 3);
     assert.equal(series.points[0].layouts_reported, 0);
-    const records = (await c.dataset()).records;
+    const records = (await latestProjections(c.db)).records;
     assert.equal(records.filter(r => !Object.hasOwn(r, 'features')).length, 1);
     assert.equal(records.filter(r => r.features === null).length, 1);
     await request(app).post('/api/envelopes').send(envelope(ids[2], 'delete', 0, {})).expect(200);

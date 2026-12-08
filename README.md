@@ -1,6 +1,6 @@
 # picpeak-usage
 
-The standalone collector and transparency portal for [PicPeak product usage (#1110)](https://github.com/PicPeak/picpeak/issues/1110): feature adoption analysis and dataset export for participants, private raw-packet lookup/export, participant voting, and a maintainer feedback inbox. Aggregate usage data is never shown anonymously: it unlocks with an installation's lookup hash or a voting session, as #1110 specifies.
+The standalone collector and transparency portal for [PicPeak product usage (#1110)](https://github.com/PicPeak/picpeak/issues/1110): feature adoption analysis for participants (no number from fewer than five installations), private raw-packet lookup/export, participant voting, and a maintainer feedback inbox. Aggregate usage data is never shown anonymously: it unlocks with an installation's lookup hash or a voting session, as #1110 specifies.
 
 PicPeak integration lives in the PicPeak repository. This app has no visitor trackers, third-party scripts, or analytics providers. Fonts are self-hosted (the same three families as picpeak.app) and the UI follows the picpeak.app design tokens.
 
@@ -29,7 +29,7 @@ Voting expires after 15 minutes; reading remains available until you sign out or
 reload the page. Both credentials stay only in page memory, and opting out in
 PicPeak revokes access.
 
-The hash permits read access only: the installation's raw packets, its own history and the participant-wide aggregate dataset and history. It cannot vote, send reports, moderate feedback, or delete data. Maintainers open /maintainer with the deployment's separate token, held only in page memory. Maintainer access does not require a participating installation.
+The hash permits read access only: the installation's raw packets, its own history and the participant-wide aggregates and history (each number from at least five installations). It cannot vote, send reports, moderate feedback, or delete data. Maintainers open /maintainer with the deployment's separate token, held only in page memory. Maintainer access does not require a participating installation.
 
 The maintainer workspace provides all retained contribution data: a paginated
 reporter directory with registration metadata and latest snapshots, each reporter's

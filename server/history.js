@@ -1,7 +1,8 @@
 "use strict";
-const { ALL_FEATURE_KEYS, ProtocolError } = require("../protocol/protocol.cjs");
+const { ProtocolError } = require("../protocol/protocol.cjs");
 const { readSnapshot } = require("./database");
 const { emptyInventory, addInventory } = require("./inventory");
+const { emptyFeatureTotals, addFeatures } = require("./aggregate");
 const DAY = 86400000;
 const { FIRST_REPORT_DATE } = require("./reportDates");
 
@@ -129,17 +130,7 @@ async function history(
         reports: 0,
         reporters: 0,
         inventory: emptyInventory(),
-        features: Object.fromEntries(
-          ALL_FEATURE_KEYS.map((key) => [
-            key,
-            {
-              configured: 0,
-              used: 0,
-              reported: 0,
-              used_reported: 0,
-            },
-          ]),
-        ),
+        features: emptyFeatureTotals(),
         versions: {},
         layouts: {},
         versions_reported: 0,
@@ -184,17 +175,7 @@ async function history(
           const report = packet.payload;
           addInventory(point.inventory, report);
           point.reporters++;
-          for (const key of ALL_FEATURE_KEYS) {
-            const signal = report.features?.[key];
-            if (typeof signal?.configured === "boolean") {
-              point.features[key].configured += Number(signal.configured);
-              point.features[key].reported++;
-            }
-            if (typeof signal?.used === "boolean") {
-              point.features[key].used += Number(signal.used);
-              point.features[key].used_reported++;
-            }
-          }
+          addFeatures(point.features, report, packet.schema_version);
           if (typeof report.picpeak_version === "string") point.versions_reported++;
           if (Array.isArray(report.gallery_layouts)) point.layouts_reported++;
           for (const [map, values] of [

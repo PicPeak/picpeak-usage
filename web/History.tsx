@@ -148,7 +148,7 @@ export function History({
       ? `${t[metric]} · ${chosen}`
       : t[metric];
   const values = (data?.points || []).map((point) => {
-    let value: number, denominator: number;
+    let value: number | null, denominator: number;
     if (featureMetric) {
       const signal = point.features[feature];
       value = signal[metric];
@@ -158,7 +158,7 @@ export function History({
       denominator = distribution === "schema_versions" ? point.reporters
         : point[`${distribution}_reported`] ?? point.reporters;
     } else if (inventoryMetric) {
-      value = point.inventory?.[metric]?.total || 0;
+      value = point.inventory?.[metric]?.reported ? point.inventory[metric].total : 0;
       denominator = point.inventory?.[metric]?.reported || 0;
     } else {
       value = point[metric as "reporters" | "reports"];
@@ -166,10 +166,12 @@ export function History({
     }
     return {
       point,
+      // Participant view: fewer than min_group_size installations answered.
+      suppressed: value === null && denominator > 0,
       count: value,
       denominator,
       value:
-        (!counted || inventoryMetric) && !denominator
+        value === null || ((!counted || inventoryMetric) && !denominator)
           ? null
           : usesPercent
             ? (value / denominator) * 100
@@ -472,7 +474,7 @@ export function History({
                   </tr>
                 </thead>
                 <tbody>
-                  {values.map(({ point, value, count, denominator }) => (
+                  {values.map(({ point, value, count, denominator, suppressed }) => (
                     <tr key={point.date}>
                       <td>
                         {point.from}
@@ -481,10 +483,10 @@ export function History({
                       <td>{point.reporters}</td>
                       <td>{point.reports}</td>
                       <td>
-                        {format(value)}
+                        {suppressed ? t.belowMinGroup : format(value)}
                         {!counted &&
                           denominator > 0 &&
-                          ` (${count}/${denominator})`}
+                          (suppressed ? ` (${denominator})` : ` (${count}/${denominator})`)}
                       </td>
                       {inventoryMetric && <td>{denominator}</td>}
                     </tr>

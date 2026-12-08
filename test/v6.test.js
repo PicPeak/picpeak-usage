@@ -48,7 +48,9 @@ test('v6 requires consent; a v5 participant keeps its scope until it explicitly 
   await send(b, 'register', { consent_version: 'usage-consent.v6' }, 'usage.v6');
   await send(b, 'report', report({ webhooks: { configured: true, used: true } }), 'usage.v6');
   const summary = await c.summary();
-  assert.deepEqual(summary.features.webhooks, { configured: 2, reported: 2, used: 1, used_reported: 2 });
+  // v5 asked "admin test/replay", v6 asks "any successful delivery": the v5
+  // bit is a different measurement and stays out of the v6 used share.
+  assert.deepEqual(summary.features.webhooks, { configured: 2, reported: 2, used: 1, used_reported: 1 });
   await send(a, 'consent', { consent_version: 'usage-consent.v6' }, 'usage.v6');
   // One report per installation and day: the upgraded report is tomorrow's.
   now += 24 * 60 * 60 * 1000;

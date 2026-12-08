@@ -17,8 +17,10 @@ function createExportStreamer({
 } = {}) {
   const active = new Set();
   return async function streamExport(options) {
-    const { res, collector, credential, installationId, maintainer } = options;
-    const owner = maintainer ? "maintainer" : installationId || await collector.reader(credential);
+    const { res, installationId, maintainer } = options;
+    // Participants only ever export their own installation's packets.
+    if (!maintainer && !installationId) throw new ProtocolError("EXPORT_SCOPE_REQUIRED", 400);
+    const owner = maintainer ? "maintainer" : installationId;
     if (active.has(owner)) throw new ProtocolError("EXPORT_IN_PROGRESS", 409);
     if (active.size >= maxConcurrent) throw new ProtocolError("EXPORT_BUSY", 503);
     active.add(owner);
@@ -81,21 +83,18 @@ async function prepareExport({
   write,
   db,
   collector,
-  credential,
   installationId,
   maintainer = false,
 }) {
   return readSnapshot(db, async (tx) => {
     if (installationId)
       await collector.requireInstallation(installationId, tx);
-    else if (!maintainer) await collector.reader(credential, tx);
     const revision = await collector.revision(tx);
     const exportedAt = new Date(collector.now()).toISOString();
     const receiptId = crypto.randomUUID();
-    let type = "application/x-ndjson", filename = "picpeak-usage-dataset.ndjson";
+    let type = "application/x-ndjson", filename = "picpeak-usage-maintainer.ndjson";
     let count = 0;
     if (maintainer) {
-      filename = "picpeak-usage-maintainer.ndjson";
       const counts = {};
       await write(`${JSON.stringify({ type: "manifest", data: {
         format: "maintainer-export.v1", revision, exported_at: exportedAt,
@@ -108,7 +107,7 @@ async function prepareExport({
       await write(`${JSON.stringify({ type: "export_receipt", data: {
         receipt_version: "export.v1", receipt_id: receiptId, exported_at: exportedAt, revision, counts,
       } })}\n`);
-    } else if (installationId) {
+    } else {
       type = "application/json";
       filename = "picpeak-usage-packets.json";
       await write(
@@ -138,16 +137,6 @@ async function prepareExport({
             "first accepted envelope retained; transport retries deduplicated",
         })}}`,
       );
-    } else {
-      let offset = 0;
-      do {
-        const page = await collector.dataset(offset, 200, tx);
-        for (const row of page.records) {
-          await write(`${JSON.stringify(row)}\n`);
-          count++;
-        }
-        offset = page.next;
-      } while (offset !== null);
     }
     return { revision, exportedAt, receiptId, type, filename };
   });

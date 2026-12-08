@@ -7,6 +7,7 @@ const path = require("node:path");
 const { Collector } = require("./collector");
 const { createExportStreamer } = require("./exports");
 const { history } = require("./history");
+const { MIN_GROUP_SIZE, suppressAggregate, suppressHistory } = require("./privacy");
 const { readAnalyticsConfig } = require("./analyticsConfig");
 const { reporters, pageOptions } = require("./maintainer");
 const {
@@ -30,6 +31,9 @@ function createApp({
   disableRateLimit = false,
   exportOptions,
   analyticsConfig = readAnalyticsConfig(),
+  // Not read from the environment: a deployment cannot lower it by accident.
+  // Tests that exercise small-group aggregation semantics pass 1.
+  minGroupSize = MIN_GROUP_SIZE,
   ...options
 }) {
   const app = express();
@@ -104,8 +108,6 @@ function createApp({
         "/api/participant/packets",
         "/api/participant/raw-export",
         "/api/participant/summary",
-        "/api/participant/dataset",
-        "/api/participant/export",
         "/api/participant/history",
         "/api/maintainer",
       ],
@@ -140,36 +142,16 @@ function createApp({
   app.get(
     "/api/participant/summary",
     readerGuard,
-    wrap(async (_req, res) => res.json(await collector.summary())),
+    wrap(async (_req, res) => res.json(suppressAggregate(await collector.summary(), minGroupSize))),
   );
   app.post(
     "/api/participant/history",
     readerGuard,
-    wrap(async (req, res) => res.json(await history(collector, req.body, { credential: bearer(req) }))),
-  );
-  app.get(
-    "/api/participant/dataset",
-    readerGuard,
-    wrap(async (req, res) => {
-      const offset = Number(req.query.offset || 0);
-      if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1000000)
-        throw new ProtocolError("INVALID_OFFSET");
-      const revision = req.query.revision;
-      if (
-        revision !== undefined &&
-        (typeof revision !== "string" || !/^\d{1,20}$/.test(revision))
-      )
-        throw new ProtocolError("INVALID_REVISION");
-      res.json(await collector.datasetPage(offset, revision));
-    }),
-  );
-  app.get(
-    "/api/participant/export",
-    readerGuard,
     wrap(async (req, res) =>
-      streamExport({ res, db, collector, credential: bearer(req) }),
-    ),
+      res.json(suppressHistory(await history(collector, req.body, { credential: bearer(req) }), minGroupSize))),
   );
+  // Per-installation records are maintainer-only (/api/maintainer/export).
+  // Participants get aggregates of at least MIN_GROUP_SIZE installations.
   const feedbackCursor = (req) => {
     const value = req.query.after || "";
     if (typeof value !== "string" || (value && !/^[a-f0-9-]{36}$/.test(value)))

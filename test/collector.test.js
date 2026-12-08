@@ -1,3 +1,4 @@
+const { latestProjections } = require("./helpers/snapshots.cjs");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
@@ -82,7 +83,7 @@ test("register, signed report, exact raw export, participant-only projections an
   const summary = await c.summary();
   assert.equal(summary.installations, 1);
   assert.equal(summary.features.crm.used, 1);
-  const publicData = await c.dataset();
+  const publicData = await latestProjections(c.db);
   assert.equal(publicData.records.length, 1);
   assert.ok(!JSON.stringify(publicData).includes(identity.installation_id));
   assert.ok(!JSON.stringify(publicData).includes(identity.public_key));
@@ -104,21 +105,14 @@ test("register, signed report, exact raw export, participant-only projections an
     .expect(200);
   assert.deepEqual(ownExport.body.packets[0].packet, envelope.packet);
   assert.deepEqual(ownExport.body.packets[0].envelope, envelope);
-  const exported = await request(app)
+  // Participants never receive another installation's record, not even their
+  // own projection through an aggregate route.
+  await request(app)
     .get("/api/participant/export")
     .set("Authorization", `Bearer ${identity.installation_id}`)
-    .buffer(true)
-    .parse((res, done) => {
-      let body = "";
-      res.setEncoding("utf8");
-      res.on("data", (chunk) => {
-        body += chunk;
-      });
-      res.on("end", () => done(null, body));
-    })
-    .expect(200);
-  assert.equal(exported.body.trim().split("\n").length, 1);
-  assert.deepEqual(JSON.parse(exported.body.trim()), { schema_version: packet.schema_version, ...packet.payload });
+    .expect(404);
+  assert.equal(viaHash.body.min_group_size, 5);
+  assert.equal(viaHash.body.features.crm.used, null);
 });
 
 test("reject tampering, unknown fields, forged ownership, stale signatures and duplicate identities", async (t) => {

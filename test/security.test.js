@@ -284,8 +284,8 @@ for (const engine of [
     );
   });
 
-  test(`${engine}: T01 paginated reads detect revisions; full exports include every row`, async (t) => {
-    const { db, c, app, register, report, send } = await fixture(t, engine);
+  test(`${engine}: T01 participants get no per-installation dataset; the maintainer export includes every row`, async (t) => {
+    const { db, c, app, register, report } = await fixture(t, engine);
     const reader = await register();
     const identities = Array.from({ length: 250 }, () =>
       p.generateIdentity(),
@@ -309,18 +309,21 @@ for (const engine of [
       100,
     );
     await c.bumpRevision(db);
-    const first = await c.datasetPage();
-    assert.equal(first.records.length, 200);
-    const original = c.dataset.bind(c);
-    if (engine === "pg")
-      c.dataset = async (offset, limit, tx) => {
-        const page = await original(offset, limit, tx);
-        if (!offset) await send(identities[0], "delete", 0);
-        return page;
-      };
+    // Per-installation records are maintainer-only. Participants get no
+    // paginated dataset and no full export, whatever they pass.
+    for (const route of [
+      "/api/participant/dataset",
+      `/api/participant/dataset?offset=200`,
+      "/api/participant/export",
+    ])
+      await request(app)
+        .get(route)
+        .set("Authorization", `Bearer ${reader.installation_id}`)
+        .expect(404);
     const response = await request(app)
-      .get("/api/participant/export")
-      .set("Authorization", `Bearer ${reader.installation_id}`)
+      .post("/api/maintainer/export")
+      .set("Authorization", `Bearer ${SECRET}`)
+      .send({})
       .buffer(true)
       .parse((res, done) => {
         let body = "";
@@ -331,19 +334,17 @@ for (const engine of [
         res.on("end", () => done(null, body));
       })
       .expect(200);
-    const lines = response.body.trim().split("\n").map(JSON.parse);
-    assert.equal(lines.length, 250);
-    assert.equal(new Set(lines.map((row) => row.picpeak_version)).size, 250);
+    const snapshots = response.body
+      .trim()
+      .split("\n")
+      .map(JSON.parse)
+      .filter((row) => row.type === "snapshot");
+    assert.equal(snapshots.length, 250);
+    assert.equal(
+      new Set(snapshots.map((row) => row.data.projection.picpeak_version)).size,
+      250,
+    );
     assert.ok(response.headers["x-dataset-revision"]);
-    c.dataset = original;
-    if (engine !== "pg") await send(identities[0], "delete", 0);
-    await assert.rejects(c.datasetPage(first.next, first.revision), {
-      code: "DATASET_CHANGED",
-    });
-    await request(app)
-      .get(`/api/participant/dataset?offset=200&revision=${first.revision}`)
-      .set("Authorization", `Bearer ${reader.installation_id}`)
-      .expect(409);
   });
 
   test(`${engine}: raw exports stream all pages with receipt; preview and feedback are bounded`, async (t) => {

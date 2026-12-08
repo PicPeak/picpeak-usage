@@ -44,17 +44,19 @@ async function setup(t, engine, exportOptions = {}) {
   return { db, app, directory, register, report, envelope, send };
 }
 
-async function populatedService(db, report) {
-  // Model a populated service with valid-sized projections, without relying on
-  // packet-limit bypasses or the test machine's TCP buffer size.
-  const projection = JSON.stringify({ schema_version: p.CURRENT_SCHEMA_VERSION, ...report() });
-  for (let offset = 0; offset < 4500; offset += 100) {
-    const identities = Array.from({ length: 100 }, () => p.generateIdentity());
-    await db.transaction(async tx => {
-      await tx("installations").insert(identities.map(id => ({ id: id.installation_id, public_key: id.public_key })));
-      await tx("snapshots").insert(identities.map(id => ({ installation_id: id.installation_id, report_date: "2026-09-08", projection })));
-    });
-  }
+async function populatedHistory(db, report, ...identities) {
+  // Enough retained reports per installation that its own raw export exceeds
+  // client and network buffers, without relying on packet-limit bypasses or
+  // the test machine's TCP buffer size.
+  for (const id of identities)
+    for (let offset = 0; offset < 3000; offset += 250)
+      await db("reports").insert(Array.from({ length: 250 }, (_, n) => {
+        const date = new Date(Date.UTC(2018, 0, 1 + offset + n)).toISOString().slice(0, 10);
+        return {
+          packet_id: crypto.randomUUID(), installation_id: id.installation_id, report_date: date,
+          raw: JSON.stringify({ packet: { payload: report(date) } }), received_at: `${date}T12:00:00.000Z`,
+        };
+      }));
 }
 
 async function listen(t, app) {
@@ -66,7 +68,7 @@ async function listen(t, app) {
 
 async function pauseDownload(t, base, token) {
   const response = await new Promise((resolve, reject) => {
-    const req = http.get(`${base}/api/participant/export`, { headers: { Authorization: `Bearer ${token}` } }, res => {
+    const req = http.get(`${base}/api/participant/raw-export`, { headers: { Authorization: `Bearer ${token}` } }, res => {
       res.pause();
       resolve(res);
     });
@@ -119,7 +121,7 @@ for (const engine of ["sqlite", ...(process.env.TEST_DATABASE_URL ? ["pg"] : [])
   test(`${engine}: paused exports release database connections and preserve reads and opt-out`, { timeout: 30000 }, async t => {
     const { db, app, directory, register, report, send } = await setup(t, engine);
     const a = await register(), b = await register(), victim = await register(), extra = await register();
-    await populatedService(db, report);
+    await populatedHistory(db, report, a, b);
     const base = await listen(t, app);
     const first = await pauseDownload(t, base, a.installation_id);
     await request(base).get("/api/health").timeout(3000).expect(200);
@@ -130,12 +132,12 @@ for (const engine of ["sqlite", ...(process.env.TEST_DATABASE_URL ? ["pg"] : [])
     assert.equal(first.complete, false, "the download must still exceed client/network buffers");
     assert.deepEqual(await fs.readdir(directory), [], "private export data must have no pathname");
     const second = await pauseDownload(t, base, b.installation_id);
-    const busy = await request(base).get("/api/participant/export").set("Authorization", `Bearer ${extra.installation_id}`).timeout(3000).expect(503);
+    const busy = await request(base).get("/api/participant/raw-export").set("Authorization", `Bearer ${extra.installation_id}`).timeout(3000).expect(503);
     assert.equal(busy.body.error, "EXPORT_BUSY");
     const duplicate = await request(base).get("/api/participant/raw-export").set("Authorization", `Bearer ${a.installation_id}`).timeout(3000).expect(409);
     assert.equal(duplicate.body.error, "EXPORT_IN_PROGRESS");
     const session = await send(a, "session", 1).expect(200);
-    await request(base).get("/api/participant/export").set("Authorization", `Bearer ${session.body.session_token}`).timeout(3000).expect(409);
+    await request(base).get("/api/participant/raw-export").set("Authorization", `Bearer ${session.body.session_token}`).timeout(3000).expect(409);
     first.destroy(); second.destroy();
     // Closing a client releases admission as well as the anonymous file.
     for (let i = 0; ; i++) {
@@ -152,12 +154,12 @@ for (const engine of ["sqlite", ...(process.env.TEST_DATABASE_URL ? ["pg"] : [])
     const { db, app, directory, register, report, send } = await setup(t, engine, { maxBytes: 1024 });
     const id = await register();
     await send(id, "report", 1, report()).expect(200);
-    const response = await request(app).get("/api/participant/export").set("Authorization", `Bearer ${id.installation_id}`).expect(413);
+    const response = await request(app).get("/api/participant/raw-export").set("Authorization", `Bearer ${id.installation_id}`).expect(413);
     assert.equal(response.body.error, "EXPORT_TOO_LARGE");
     assert.equal(response.headers["content-disposition"], undefined);
     await released(db);
-    await db("snapshots").delete();
-    await request(app).get("/api/participant/export").set("Authorization", `Bearer ${id.installation_id}`).expect(200);
+    await db("reports").delete();
+    await request(app).get("/api/participant/raw-export").set("Authorization", `Bearer ${id.installation_id}`).expect(200);
     assert.deepEqual(await fs.readdir(directory), []);
   });
 }
@@ -165,7 +167,7 @@ for (const engine of ["sqlite", ...(process.env.TEST_DATABASE_URL ? ["pg"] : [])
 test("a timed-out download frees export admission and anonymous files", { timeout: 15000 }, async t => {
   const { db, app, directory, register, report } = await setup(t, "sqlite", { timeoutMs: 3000, maxConcurrent: 1 });
   const id = await register();
-  await populatedService(db, report);
+  await populatedHistory(db, report, id);
   const base = await listen(t, app);
   const response = await pauseDownload(t, base, id.installation_id);
   await request(base).get("/api/health").timeout(1000).expect(200);

@@ -114,7 +114,9 @@ for (const engine of [
     await report(b, "2026-08-31", false, false);
     await report(a, "2026-09-01", false, true, "3.2.0", ["masonry", "grid"]);
     const range = { from: "2026-08-30", to: "2026-09-03" };
-    const daily = (await history(a.installation_id, range).expect(200)).body;
+    // Aggregation semantics, unfiltered: participants see these groups of
+    // one or two suppressed (privacy.test.js).
+    const daily = (await history(SECRET, range, true).expect(200)).body;
     assert.deepEqual(
       daily.points.map((v) => v.reporters),
       [1, 2, 1, 0, 0],
@@ -131,9 +133,7 @@ for (const engine of [
     );
     assert.equal(daily.points[3].features.crm.reported, 0);
     const weekly = (
-      await history(a.installation_id, { ...range, interval: "week" }).expect(
-        200,
-      )
+      await history(SECRET, { ...range, interval: "week" }, true).expect(200)
     ).body;
     assert.deepEqual(
       weekly.points.map((v) => [v.date, v.reporters, v.reports]),
@@ -327,10 +327,10 @@ for (const engine of [
     assert.ok(!single.body.includes(b.installation_id));
     await send(a, "delete");
     const remaining = (
-      await history(b.installation_id, {
+      await history(SECRET, {
         from: "2026-08-30",
         to: "2026-08-30",
-      }).expect(200)
+      }, true).expect(200)
     ).body;
     assert.equal(remaining.points[0].reporters, 1);
     assert.equal(remaining.points[0].features.crm.used, 0);
