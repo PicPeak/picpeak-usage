@@ -11,8 +11,10 @@ export function InventorySummary({ inventory }: Pick<Summary, "inventory">) {
     <ul className="stats">
       {(["galleries", "photos"] as const).map(key => <li key={key}>
         <span className="label">{t[key]}</span>
-        <strong>{inventory?.[key]?.reported ? inventory[key].total.toLocaleString(language) : t.unknown}</strong>
-        <small>{t.inventoryReported}: {(inventory?.[key]?.reported || 0).toLocaleString(language)}</small>
+        <strong>{!inventory?.[key]?.reported ? t.unknown
+          : inventory[key].total === null ? "—" : inventory[key].total.toLocaleString(language)}</strong>
+        <small>{t.inventoryReported}: {(inventory?.[key]?.reported || 0).toLocaleString(language)}
+          {inventory?.[key]?.reported && inventory[key].total === null ? ` · ${t.belowMinGroup}` : ""}</small>
       </li>)}
     </ul>
   </section>;

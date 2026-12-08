@@ -2,13 +2,17 @@ export interface Summary {
   schema_version: string;
   schema_versions: Record<string, number>;
   installations: number;
-  inventory: Record<"galleries" | "photos", { total: number; reported: number }>;
-  features: Record<string, { configured: number; used: number; reported: number; used_reported: number }>;
+  // null: fewer than min_group_size installations answered (participant view).
+  inventory: Record<"galleries" | "photos", { total: number | null; reported: number }>;
+  features: Record<string, { configured: number | null; used: number | null; reported: number; used_reported: number }>;
   versions: Record<string, number>;
   layouts: Record<string, number>;
   versions_reported: number;
   layouts_reported: number;
   history: { date: string; reports: number }[];
+  // Participant view only; the maintainer summary is unfiltered.
+  min_group_size?: number;
+  suppressed?: Record<"versions" | "layouts" | "schema_versions", number>;
 }
 export interface Feedback {
   id: string;

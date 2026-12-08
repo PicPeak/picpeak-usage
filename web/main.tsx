@@ -172,7 +172,6 @@ function Overview({
   const [data, setData] = useState<Summary | null>(null);
   const [error, setError] = useState(false);
   const [selection, setSelection] = useState<FeatureSelection>();
-  const [records, setRecords] = useState<unknown[] | null>(null);
   const load = () => {
     if (!credential) return;
     setError(false);
@@ -310,10 +309,13 @@ function Overview({
               </div>
             ))}
           </div>
-          {!Object.keys(data.versions).length && (
+          {!Object.keys(data.versions).length && !data.suppressed?.versions && (
             <p className="muted small">
               {data.installations ? t.unknown : t.waitingForReport}
             </p>
+          )}
+          {!!data.suppressed?.versions && (
+            <p className="caption">{t.suppressedGroups.replace("{count}", String(data.suppressed.versions)).replace("{k}", String(data.min_group_size))}</p>
           )}
         </section>
         <section className="panel">
@@ -332,50 +334,12 @@ function Overview({
             data.installations > 0 && (
               <p className="muted small">{t.unknown}</p>
             )}
+          {!!data.suppressed?.layouts && (
+            <p className="caption">{t.suppressedGroups.replace("{count}", String(data.suppressed.layouts)).replace("{k}", String(data.min_group_size))}</p>
+          )}
           <p className="caption">{t.layoutDisclosure}</p>
         </section>
-        <section className="callout">
-          <p className="eyebrow">{t.participantDataset}</p>
-          <h2>{t.datasetTitle}</h2>
-          <p>{t.datasetIntro}</p>
-          <button
-            className="btn primary"
-            onClick={() =>
-              downloadWith(
-                "/api/participant/export",
-                credential,
-                "picpeak-usage-dataset.ndjson",
-                signal,
-              ).catch(() => setError(true))
-            }
-          >
-            {t.downloadDataset}
-          </button>
-          <button
-            className="btn quiet"
-            onClick={() =>
-              api<{ records: unknown[] }>("/api/participant/dataset", {
-                token: credential,
-                signal,
-              })
-                .then((v) => setRecords(v.records))
-                .catch(() => setError(true))
-            }
-          >
-            {t.inspectDataset}
-          </button>
-        </section>
       </aside>
-      {records && (
-        <section className="panel section">
-          <p className="eyebrow">{t.datasetRecords}</p>
-          <h2>{t.datasetPreviewTitle}</h2>
-          <p className="caption" style={{ marginTop: "0.5rem" }}>
-            {t.datasetPreviewIntro}
-          </p>
-          <pre>{JSON.stringify(records, null, 2)}</pre>
-        </section>
-      )}
     </>
   );
 }

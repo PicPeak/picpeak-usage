@@ -1,3 +1,4 @@
+const { latestProjections } = require("./helpers/snapshots.cjs");
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -119,7 +120,7 @@ for (const engine of ['sqlite', ...(process.env.TEST_DATABASE_URL ? ['pg'] : [])
     const admin = await history(c, { ...input, installation_id: c3.installation_id }, { maintainer: true });
     assert.deepEqual(admin.points, own.points);
     await request(app).post('/api/participant/history').send(input).expect(401);
-    const data = await c.dataset();
+    const data = await latestProjections(c.db);
     assert.equal(data.records.filter(r => r.inventory).length, 2);
     assert.ok(!JSON.stringify(data).includes(c3.installation_id));
     await send(c3, 'delete', {});

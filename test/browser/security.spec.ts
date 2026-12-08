@@ -19,6 +19,9 @@ const test = base.extend<{ collector: any }>({
       now,
       maintainerToken: SECRET,
       disableRateLimit: true,
+      // These scenarios check how one or two installations aggregate. The
+      // production threshold of five is covered by its own test below.
+      minGroupSize: 1,
     });
     const c = app.locals.collector;
     const identity = p.generateIdentity();
@@ -1001,3 +1004,45 @@ for (const width of [1280, 390]) test(`v5 at ${width}px distinguishes built-in a
   await expect(overview.getByRole('article', { name: 'E-Mail-Vorlagen', exact: true })).toContainText('Nur ältere Meldungen');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+for (const width of [1280, 390]) {
+  test(`production threshold at ${width}px: a group of one shows no number and no dataset download`, async ({ page }, testInfo) => {
+    const db = createDatabase({ DATABASE_PATH: ":memory:" });
+    await migrate(db);
+    const app = createApp({ db, maintainerToken: SECRET, disableRateLimit: true });
+    const identity = p.generateIdentity(), now = new Date();
+    for (const [action, sequence, payload] of [
+      ["register", 0, { consent_version: p.CURRENT_CONSENT_VERSION }],
+      ["report", 1, { picpeak_version: "3.999.0-beta.7", report_date: now.toISOString().slice(0, 10), generated_at: now.toISOString(),
+        inventory: { galleries: 3, photos: 4321 }, gallery_layouts: ["masonry"],
+        features: { ...p.emptyFeatures(), crm: { configured: true, used: true } } }],
+    ] as const) await app.locals.collector.receive(signedEnvelope(p.makePacket(identity, action, sequence, payload), identity, now));
+    const server = app.listen(0, "127.0.0.1");
+    await new Promise<void>((resolve) => server.once("listening", resolve));
+    try {
+      await page.setViewportSize({ width, height: 1000 });
+      await unlock(page, { url: `http://127.0.0.1:${server.address().port}`, identity });
+      await expect(page.getByText("Numbers from fewer than 5 installations are not shown.")).toBeVisible();
+      await page.getByPlaceholder("Search features…").fill("crm_quotes");
+      await expect(page.locator(".adoption-feature").first()).toContainText("Fewer than five installations");
+      await expect(page.locator(".adoption-feature").first()).not.toContainText("1 yes");
+      await expect(page.getByRole("button", { name: /dataset/i })).toHaveCount(0);
+      const body = await page.locator("main").textContent();
+      for (const secret of ["3.999.0-beta.7", "4321", "4,321", "masonry"]) expect(body).not.toContain(secret);
+      const chart = page.locator(".usage-history");
+      await chart.locator(".history-options > summary").click();
+      await chart.getByRole("combobox", { name: "Metric", exact: true }).selectOption("used");
+      await chart.getByRole("combobox", { name: "Capability", exact: true }).selectOption("crm");
+      await chart.getByText("Show values as a table", { exact: true }).click();
+      await expect(chart.locator("tbody tr").last()).toContainText("Fewer than five installations (1)");
+      await expect(chart.locator("tbody tr").last()).not.toContainText("null");
+      await page.getByLabel("Language / Sprache").selectOption("de");
+      await expect(page.getByText("Zahlen aus weniger als 5 Installationen werden nicht angezeigt.")).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath(`threshold-de-${width}.png`), fullPage: true, animations: "disabled" });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    } finally {
+      await new Promise<void>((resolve) => server.close(resolve));
+      await db.destroy();
+    }
+  });
+}

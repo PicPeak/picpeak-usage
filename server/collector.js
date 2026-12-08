@@ -6,7 +6,6 @@ const {
   canonical,
   ProtocolError,
   MAX_AGE_MS,
-  ALL_FEATURE_KEYS,
   CURRENT_SCHEMA_VERSION,
   schemaForConsent,
   schemaRank,
@@ -14,6 +13,7 @@ const {
 const SESSION_MS = 15 * 60 * 1000;
 const { readSnapshot } = require("./database");
 const { emptyInventory, addInventory } = require("./inventory");
+const { emptyFeatureTotals, addFeatures } = require("./aggregate");
 const { recordParticipation, pruneWeeklyActivity } = require("./weeklyActivity");
 const PAGE_SIZE = 200;
 const { FIRST_REPORT_DATE } = require("./reportDates");
@@ -582,9 +582,7 @@ class Collector {
     const versions = {};
     const layouts = {};
     const schemaVersions = {};
-    const features = Object.fromEntries(
-      ALL_FEATURE_KEYS.map((key) => [key, { configured: 0, used: 0, reported: 0, used_reported: 0 }]),
-    );
+    const features = emptyFeatureTotals();
     let after = "";
     let installations = 0;
     let versionsReported = 0, layoutsReported = 0;
@@ -605,18 +603,7 @@ class Collector {
           versions[report.picpeak_version] = (versions[report.picpeak_version] || 0) + 1;
           versionsReported++;
         }
-        for (const key of ALL_FEATURE_KEYS) {
-          const signal = report.features?.[key];
-          // An older schema did not ask this question. Absence is NOT false.
-          if (typeof signal?.configured === "boolean") {
-            features[key].configured += Number(signal.configured);
-            features[key].reported++;
-          }
-          if (typeof signal?.used === "boolean") {
-            features[key].used += Number(signal.used);
-            features[key].used_reported++;
-          }
-        }
+        addFeatures(features, report, schemaVersion);
         if (Array.isArray(report.gallery_layouts)) layoutsReported++;
         for (const layout of report.gallery_layouts || [])
           layouts[layout] = (layouts[layout] || 0) + 1;
@@ -643,27 +630,6 @@ class Collector {
         reports: Number(r.reports),
       })),
     };
-  }
-
-  async dataset(offset = 0, limit = PAGE_SIZE, db = this.db) {
-    const rows = await db("snapshots")
-      .select("projection")
-      .orderBy("installation_id")
-      .offset(offset)
-      .limit(limit + 1);
-    return {
-      records: rows.slice(0, limit).map((r) => ({ schema_version: "usage.v1", ...JSON.parse(r.projection) })),
-      next: rows.length > limit ? offset + limit : null,
-    };
-  }
-
-  async datasetPage(offset = 0, expectedRevision) {
-    return readSnapshot(this.db, async (tx) => {
-      const revision = await this.revision(tx);
-      if (offset && expectedRevision !== revision)
-        throw new ProtocolError("DATASET_CHANGED", 409);
-      return { ...(await this.dataset(offset, PAGE_SIZE, tx)), revision };
-    });
   }
 
   async moderate(id, changes) {

@@ -163,8 +163,9 @@ with `{ total, reported }`. `reported` counts installations supplying that field
 An older schema contributes neither a zero nor a denominator. History uses only
 the latest report per installation within each period; it does not accumulate
 daily inventories or forward-fill missing periods. Totals can change when the
-reporting population changes. Raw exports, participant datasets and maintainer
-access include consented inventory totals under the existing access controls.
+reporting population changes. Raw exports and maintainer access include
+consented inventory totals under the existing access controls; participant
+aggregates show a total only when at least five installations supplied it.
 Opt-out removes these contributions from current and historical results.
 
 ## v2 compatibility and explicit consent upgrades
@@ -247,11 +248,19 @@ portal requests never set markers or cause reports.
   periods have zero reporters/reports and zero denominators (unknown percentages).
   No forward fill; no identity, signature or private feedback fields. Used means
   used since schema consent, not per-period activity. Read from one DB snapshot.
-- `/api/participant/dataset`: every latest feature projection without identity
-  or signature, in pages of 200. `/api/participant/export` downloads all as
-  NDJSON from one database snapshot. Pages return `revision`; pass it on requests
-  with `offset > 0`. A changed/missing revision returns `DATASET_CHANGED` (409):
-  restart pagination. No minimum bucket size or suppression applies.
+- Minimum group size for participants: summary and all-reporter history
+  (`scope: "all"`) carry `min_group_size: 5`. A feature numerator
+  (`configured`, `used`) is `null` when fewer than five installations answered
+  that question (`reported` / `used_reported` < 5); an inventory `total` is
+  `null` when fewer than five supplied it. Version, layout and schema-version
+  values held by fewer than five installations are left out, and their count is
+  summed in `suppressed.versions`, `suppressed.layouts` and
+  `suppressed.schema_versions`. Denominators stay visible. Own history
+  (`scope: "own"`) and the maintainer routes are not filtered.
+- Per-installation records are maintainer-only. There is no participant
+  dataset or full export: `/api/participant/dataset` and
+  `/api/participant/export` were removed. The maintainer export
+  (`POST /api/maintainer/export`) contains every retained contribution.
 - Public without credentials: schema, source archive, published feature requests
   and testimonials, and the transparency documentation.
 - `POST /api/participant/lookup` with `installation_id`: all accepted raw report
@@ -348,6 +357,12 @@ worker on a 2xx, and only under confirmed `usage-consent.v6`; earlier consents
 keep the enqueue meaning, and route enqueue evidence stops being recorded at v6.
 No destination, event type, payload, timestamp or count enters the usage
 subsystem; it stays one installation-wide boolean.
+
+Aggregates never add the two meanings together. A v1–v5 `webhooks.used` bit
+answers the earlier question, so summary and history count `used` /
+`used_reported` for `webhooks` from v6 reports only; older reports still count
+towards `configured` / `reported`. The same rule applies to any key whose
+`used` definition changes in a later catalog.
 
 The v6 receiver schema is `/schema/ingress/usage.v6.json`. v1–v5 envelopes keep
 their exact allowlists and validation. Confirmed `usage-consent.v6` is required

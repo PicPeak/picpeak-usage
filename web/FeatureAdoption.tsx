@@ -25,7 +25,7 @@ export function FeatureAdoption({
   const entries = allEntries.filter(entry => Object.hasOwn(catalog.features, entry.key));
   const matches = (entry: typeof entries[number], filter: View) => {
     if (filter === "historical") return !Object.hasOwn(catalog.features, entry.key);
-    if (filter === "majority") return !!entry.text.used && entry.used_reported > 0 && entry.used / entry.used_reported > 0.5;
+    if (filter === "majority") return !!entry.text.used && entry.used !== null && entry.used_reported > 0 && entry.used / entry.used_reported > 0.5;
     if (filter === "unused") return !!entry.text.used && entry.used_reported > 0 && entry.used === 0;
     if (filter === "configuration") return !entry.text.used;
     return true;
@@ -33,7 +33,7 @@ export function FeatureAdoption({
   const share = (entry: typeof entries[number]) => {
     const count = view === "configuration" ? entry.configured : entry.used;
     const reported = view === "configuration" ? entry.reported : entry.used_reported;
-    return reported ? count / reported : -1;
+    return reported && count !== null ? count / reported : -1;
   };
   const filtered = (view === "historical" || (view === "all" && search.trim()) ? allEntries : entries).filter(entry => matches(entry, view))
     .filter(entry => `${entry.key} ${entry.text.name}`.toLocaleLowerCase(language).includes(search.trim().toLocaleLowerCase(language)))
@@ -54,10 +54,11 @@ export function FeatureAdoption({
     <p className="small muted section">{t.adoptionIntro}</p>
     <dl className="adoption-stats">
       <div><dt>{t.reporters}</dt><dd>{data.installations.toLocaleString(language)}</dd></div>
-      <div><dt>{t.adoptionUsedSomewhere}</dt><dd>{entries.filter(entry => entry.text.used && entry.used > 0).length.toLocaleString(language)}</dd></div>
+      <div><dt>{t.adoptionUsedSomewhere}</dt><dd>{entries.filter(entry => entry.text.used && (entry.used ?? 0) > 0).length.toLocaleString(language)}</dd></div>
       <div><dt>{t.adoptionMajorityFeatures}</dt><dd>{entries.filter(entry => matches(entry, "majority")).length.toLocaleString(language)}</dd></div>
     </dl>
     <p className="caption">{t.adoptionSemantics}</p>
+    {data.min_group_size && <p className="caption">{t.minGroupNotice.replace("{k}", String(data.min_group_size))}</p>}
     {!data.installations ? <p className="notice">{t.adoptionEmpty}</p> : <>
       <div className="adoption-toolbar">
         <div className="adoption-views" role="group" aria-label={t.adoptionViews}>
@@ -102,9 +103,13 @@ export function FeatureAdoption({
 }
 
 function AdoptionSignal({ label, yes, reported, total, language }: {
-  label: string; yes: number; reported: number; total: number; language: Language;
+  label: string; yes: number | null; reported: number; total: number; language: Language;
 }) {
   const t = messages[language];
+  if (yes === null) return <div className="adoption-signal" aria-label={label}>
+    <div className="adoption-signal-heading"><span>{label}</span><strong>—</strong></div>
+    <p className="caption">{t.belowMinGroup}</p>
+  </div>;
   const percent = reported ? yes / reported * 100 : null;
   const format = (value: number) => value.toLocaleString(language);
   const counts = `${format(yes)} ${t.adoptionYes} · ${format(reported - yes)} ${t.adoptionNo} · ${format(total - reported)} ${t.adoptionUnknown}`;
